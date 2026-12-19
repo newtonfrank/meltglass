@@ -7,10 +7,10 @@ import { chromium } from '@playwright/test';
 const PORT = 5197;
 const SECONDS = 5;
 const cases = [
-  { name: 'Melting grid', path: '/', target: '.grid-cover' },
-  { name: 'Merging drops', path: '/examples.html#drops', target: '#drops .drop' },
-  { name: 'Dock', path: '/examples.html#dock', target: '#dock .dock' },
-  { name: 'Live HTML lens', path: '/examples.html#loupe', target: '#loupe .stage-fill' },
+  { name: 'Melting grid', path: '/', stage: '.hero-stage', target: '.grid-cover' },
+  { name: 'Merging drops', path: '/examples.html#drops', stage: '#drops .stage', target: '.drop' },
+  { name: 'Dock', path: '/examples.html#dock', stage: '#dock .stage', target: '.dock' },
+  { name: 'Live HTML lens', path: '/examples.html#loupe', stage: '#loupe .stage', target: '.stage-fill' },
 ];
 
 const server = spawn('node_modules/.bin/vite', ['preview', 'apps/playground', '--port', String(PORT), '--strictPort']);
@@ -20,16 +20,19 @@ const rows = [];
 
 try {
   for (const tier of ['webgpu', 'webgl2']) {
-    for (const { name, path, target } of cases) {
+    for (const { name, path, stage: selector, target } of cases) {
       const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
       const page = await context.newPage();
+      page.setDefaultTimeout(10_000);
       if (tier === 'webgl2') await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'gpu', { value: undefined }));
       await page.goto(`http://localhost:${PORT}${path}`);
-      const element = page.locator(target).first();
-      await element.scrollIntoViewIfNeeded();
-      const stage = page.locator('.stage', { has: element });
+      const stage = page.locator(selector);
+      await stage.evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
       await stage.and(page.locator('.stage-live')).waitFor();
       await stage.locator('canvas').first().waitFor();
+      // The hero replaces its CSS stand-in once the GPU version is ready.
+      await page.locator('.grid-fallback').waitFor({ state: 'detached' });
+      const element = stage.locator(target).first();
       const box = await element.boundingBox();
       const x = box.x + box.width / 2, y = box.y + box.height / 2;
       await page.mouse.move(x, y);
