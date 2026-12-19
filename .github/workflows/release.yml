@@ -50,9 +50,22 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: dist
-          path: packages
+          path: ${{ runner.temp }}/dist
+      - name: Take only the two dist folders from the build
+        env:
+          BUILT: ${{ runner.temp }}/dist
+        run: |
+          set -euo pipefail
+          odd=$(cd "$BUILT" && find . -mindepth 1 ! -type d ! \( -type f \( -path './core/dist/*' -o -path './react/dist/*' \) \))
+          if [ -n "$odd" ]; then echo "Unexpected files in the build: $odd"; exit 1; fi
+          for name in core react; do
+            rm -rf "packages/$name/dist"
+            cp -R "$BUILT/$name/dist" "packages/$name/dist"
+          done
+          if [ -n "$(git status --porcelain --untracked-files=all)" ]; then git status --short; exit 1; fi
       - uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1.9.0
         with:
           publish: pnpm changeset publish
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          npm_config_ignore_scripts: true
