@@ -10,3 +10,5 @@ export type {
   Backdrop, EngineEvents, EngineOptions, EngineStats, GlassOptics, GlassSurface, PresetName, Quality, Shape,
   SurfaceOptions, Tier,
 } from './types.js';
+export { bezelHeight, refractOffset, roundedBox, smoothUnion } from './sdf/index.js';
+export type { FieldSample } from './sdf/index.js';

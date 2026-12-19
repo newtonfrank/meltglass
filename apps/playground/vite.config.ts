@@ -1,15 +1,21 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
-const core = (path: string) => fileURLToPath(new URL(`../../packages/core/src/${path}`, import.meta.url));
+const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 export default defineConfig({
+  oxc: { jsx: { runtime: 'automatic' } },
   resolve: {
     alias: [
-      { find: /^meltglass\/tsl$/, replacement: core('tsl/index.ts') },
-      { find: /^meltglass$/, replacement: core('index.ts') },
+      { find: /^meltglass\/tsl$/, replacement: at('../../packages/core/src/tsl/index.ts') },
+      { find: /^meltglass$/, replacement: at('../../packages/core/src/index.ts') },
+      { find: /^@meltglass\/react$/, replacement: at('../../packages/react/src/index.ts') },
     ],
-    dedupe: ['three'],
+    dedupe: ['three', 'react', 'react-dom'],
   },
-  optimizeDeps: { include: ['three/webgpu', 'three/tsl'] },
+  optimizeDeps: { include: ['three/webgpu', 'three/tsl', 'react', 'react-dom/client', 'react/jsx-runtime'] },
+  build: {
+    target: 'es2022',
+    rollupOptions: { input: { index: at('index.html'), examples: at('examples.html'), lab: at('lab.html'), docs: at('docs.html') } },
+  },
 });
