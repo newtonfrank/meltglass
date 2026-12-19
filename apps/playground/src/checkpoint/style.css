@@ -1,0 +1,19 @@
+* { box-sizing: border-box; }
+body { margin: 0; height: 100dvh; display: grid; grid-template-rows: auto 1fr; background: #101014; color: #f4f1ea; font: 15px/1.4 ui-sans-serif, system-ui, sans-serif; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; padding: 10px 16px; }
+nav { display: flex; gap: 2px; }
+nav a { color: inherit; text-decoration: none; padding: 5px 10px; border-radius: 6px; opacity: .65; }
+nav a[aria-current] { background: #2b2b33; opacity: 1; }
+output { margin-left: auto; font-variant-numeric: tabular-nums; opacity: .8; }
+:focus-visible { outline: 2px solid #ffb35c; outline-offset: 2px; }
+#stage { position: relative; overflow: hidden; touch-action: none; }
+.panel { position: absolute; display: grid; place-content: center; text-align: center; border-radius: 40px; color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / .55); }
+[data-theme=light] .panel { color: #14141c; text-shadow: 0 1px 2px rgb(255 255 255 / .6); }
+.panel b { font-size: 21px; }
+.pill { cursor: grab; touch-action: none; user-select: none; }
+.pill:active { cursor: grabbing; }
+.cover { position: absolute; inset: 0; cursor: grab; }
+.page { width: 100%; height: 100%; padding: 48px 8vw; background: linear-gradient(120deg, #fdf3dc, #ffc9a3 45%, #b9d8f2); color: #1b1726; overflow: hidden; }
+.page h1 { font: 700 clamp(40px, 8vw, 104px)/.95 Georgia, serif; margin: 0 0 24px; }
+.page p { max-width: 60ch; font-size: 19px; }
+.page button, .page input { font: inherit; padding: 12px 18px; border-radius: 10px; border: 1px solid #1b1726; background: #fff; color: #1b1726; }

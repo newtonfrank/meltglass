@@ -1,0 +1,5 @@
+{
+  "extends": "../apps/playground/tsconfig.json",
+  "compilerOptions": { "paths": { "meltglass": ["../packages/core/src/index.ts"], "meltglass/tsl": ["../packages/core/src/tsl/index.ts"] } },
+  "include": [".", "../playwright.config.ts"]
+}

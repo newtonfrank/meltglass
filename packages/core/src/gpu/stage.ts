@@ -1,6 +1,6 @@
 import {
-  Camera, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, LinearSRGBColorSpace, RenderTarget, Scene, Vector2,
-  WebGPURenderer,
+  HalfFloatType, LinearFilter, LinearMipmapLinearFilter, LinearSRGBColorSpace, OrthographicCamera, RenderTarget, Scene,
+  Vector2, WebGPURenderer,
 } from 'three/webgpu';
 import type { PerspectiveCamera } from 'three/webgpu';
 import { float, texture, uniform, vec4 } from 'three/tsl';
@@ -25,7 +25,7 @@ export class GpuStage {
   });
   private readonly backdropNode = texture(this.target.texture);
   private readonly scene = new Scene();
-  private readonly camera = new Camera();
+  private readonly camera = new OrthographicCamera();
   private readonly base = createStageQuad(this.uniforms.size);
   private readonly groups = new Map<string, GroupMesh>();
   private source: BackdropSource | undefined;

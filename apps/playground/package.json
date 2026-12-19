@@ -1,0 +1,8 @@
+{
+  "name": "playground",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "vite", "build": "vite build", "typecheck": "tsc -p tsconfig.json" },
+  "dependencies": { "meltglass": "workspace:*", "three": "0.187.0" },
+  "devDependencies": { "@types/three": "0.187.0" }
+}

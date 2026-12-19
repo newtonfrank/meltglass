@@ -1,0 +1,184 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const open = async (page: Page) => {
+  await page.goto('/engine.html');
+  await page.waitForFunction(() => !!window.lab);
+};
+
+/** Reads screenshot pixels at CSS positions. */
+async function pixels(page: Page, points: [number, number][]): Promise<number[][]> {
+  const shot = (await page.screenshot({ scale: 'css' })).toString('base64');
+  return page.evaluate(async ([data, at]) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = new OffscreenCanvas(image.width, image.height);
+    const g = canvas.getContext('2d')!;
+    g.drawImage(image, 0, 0);
+    return at.map(([x, y]) => [...g.getImageData(x, y, 1, 1).data].slice(0, 3));
+  }, [shot, points] as const);
+}
+
+const RED_GLASS = { optics: { tint: '#ff0000', scrim: 1, shadow: 0, glint: 0, fresnel: 0 }, shape: { type: 'rect', radius: 0 } } as const;
+const isRed = ([r = 0, g = 0, b = 0]: number[]) => r > 200 && g < 60 && b < 60;
+
+for (const tier of ['webgpu', 'webgl2'] as const) {
+  test.describe(tier, () => {
+    test('glass stays on its element through moves, resizes and pixel-ratio changes', async ({ page }) => {
+      await open(page);
+      await page.evaluate(async ([t, s]) => void (await window.lab.start({ tier: t }, s)), [tier, RED_GLASS] as const);
+      const check = async (x: number, y: number) => {
+        await page.evaluate(() => window.lab.frames(20));
+        const [inside, farCorner, left, below] = await pixels(page, [[x + 6, y + 60], [x + 194, y + 114], [x - 6, y + 60], [x + 100, y + 126]]);
+        expect([inside, farCorner, left, below].map((p) => isRed(p!))).toEqual([true, true, false, false]);
+      };
+      await check(100, 100);
+      await page.evaluate(() => { window.lab.glass.style.left = '340px'; window.lab.glass.style.top = '260px'; window.dispatchEvent(new Event('resize')); });
+      await check(340, 260);
+      await page.setViewportSize({ width: 700, height: 520 });
+      await check(340, 260);
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: 700, height: 520, deviceScaleFactor: 2, mobile: false });
+      await check(340, 260);
+    });
+
+    test('a lost GPU rebuilds once, then steps down, and content keeps working', async ({ page }) => {
+      await open(page);
+      const tiers = await page.evaluate(async (t) => {
+        const { engine } = await window.lab.start({ tier: t });
+        const seen = [engine.tier];
+        for (let i = 0; i < 2; i++) {
+          const before = (engine as unknown as { stage: { renderer: { onDeviceLost(info: object): void } } }).stage;
+          before.renderer.onDeviceLost({ api: t, message: 'test', reason: 'unknown' });
+          while ((engine as unknown as { stage: unknown }).stage === before) await window.lab.frames(1);
+          await (engine as unknown as { work: Promise<void> }).work;
+          seen.push(engine.tier);
+        }
+        return seen;
+      }, tier);
+      expect(tiers).toEqual([tier, tier, tier === 'webgpu' ? 'webgl2' : 'css']);
+      await page.click('#inner');
+      expect(await page.locator('canvas').count()).toBe(tier === 'webgpu' ? 1 : 0);
+    });
+
+    test('live HTML can be clicked, focused and typed into', async ({ page }) => {
+      await open(page);
+      const active = await page.evaluate(async (t) => {
+        const root = document.createElement('div');
+        root.style.cssText = 'width:100%;height:100%;background:#ffffff';
+        root.innerHTML = '<div style="height:400px"></div><button id="live">go</button><input id="field">';
+        root.querySelector('button')!.addEventListener('click', (e) => { (e.currentTarget as HTMLElement).dataset['hit'] = '1'; });
+        const { engine } = await window.lab.start({ tier: t, backdrop: { type: 'html', root } });
+        return engine.tier;
+      }, tier);
+      expect(active).toBe(tier);
+      await page.click('#live');
+      await expect(page.locator('#live')).toHaveAttribute('data-hit', '1');
+      await page.keyboard.press('Tab');
+      await expect(page.locator('#field')).toBeFocused();
+      await page.keyboard.type('hello');
+      await expect(page.locator('#field')).toHaveValue('hello');
+    });
+
+    test('stops drawing when nothing changes', async ({ page }) => {
+      await open(page);
+      const draws = await page.evaluate(async (t) => {
+        const { engine } = await window.lab.start({ tier: t });
+        await window.lab.frames(40);
+        const { stage } = engine as unknown as { stage: { render(groups: unknown): void } };
+        const render = stage.render.bind(stage);
+        let count = 0;
+        stage.render = (groups) => { count++; render(groups); };
+        await window.lab.frames(40);
+        const idle = count;
+        engine.invalidate();
+        await window.lab.frames(3);
+        return { idle, afterInvalidate: count };
+      }, tier);
+      expect(draws.idle).toBe(0);
+      expect(draws.afterInvalidate).toBeGreaterThan(0);
+    });
+  });
+}
+
+test('the CSS tier never downloads three and leaves content clickable', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', (request) => requests.push(request.url()));
+  await open(page);
+  const tier = await page.evaluate(async () => (await window.lab.start({ tier: 'css' })).engine.tier);
+  expect(tier).toBe('css');
+  expect(requests.filter((url) => /three|gpu\/stage/.test(url))).toEqual([]);
+  await expect(page.locator('#glass')).toHaveCSS('backdrop-filter', /blur/);
+  await page.click('#inner');
+});
+
+test('falls back when no adapter is granted, and again when WebGL2 is missing', async ({ page }) => {
+  await page.addInitScript(() => { GPU.prototype.requestAdapter = async () => null; });
+  await open(page);
+  expect(await page.evaluate(async () => (await window.lab.start()).engine.tier)).toBe('webgl2');
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      return type === 'webgl2' ? null : (original as (...args: unknown[]) => unknown).call(this, type, ...rest);
+    } as typeof original;
+  });
+  await open(page);
+  expect(await page.evaluate(async () => (await window.lab.start()).engine.tier)).toBe('css');
+});
+
+test('an unreadable cross-origin image reports one clear error and falls back to CSS', async ({ page }) => {
+  await page.route('https://images.test/**', (route) => route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgo=', 'base64') }));
+  await open(page);
+  const result = await page.evaluate(async () => {
+    const { engine, errors } = await window.lab.start({ tier: 'webgl2', backdrop: { type: 'image', src: 'https://images.test/a.png' } });
+    return { tier: engine.tier, errors };
+  });
+  expect(result.tier).toBe('css');
+  expect(result.errors).toHaveLength(1);
+  expect(result.errors[0]).toContain('Access-Control-Allow-Origin');
+});
+
+test('HTML backdrops stay usable without HTML-in-Canvas', async ({ page }) => {
+  await page.addInitScript(() => { delete (HTMLCanvasElement.prototype as { updateElementGeometry?: unknown }).updateElementGeometry; });
+  await open(page);
+  const tier = await page.evaluate(async () => {
+    const root = document.createElement('div');
+    root.innerHTML = '<div style="height:400px"></div><button id="live">go</button>';
+    return (await window.lab.start({ backdrop: { type: 'html', root } })).engine.tier;
+  });
+  expect(tier).toBe('css');
+  await page.click('#live');
+});
+
+test('aborting during creation leaks nothing, and dispose restores the page', async ({ page }) => {
+  await open(page);
+  const result = await page.evaluate(async () => {
+    const { container, glass, LiquidGlassEngine, solid, start } = window.lab;
+    const before = [container.outerHTML, glass.outerHTML];
+    const controller = new AbortController();
+    const pending = LiquidGlassEngine.create({ container, backdrop: { type: 'image', src: solid('#fff') }, signal: controller.signal });
+    controller.abort();
+    const aborted = (await pending).disposed;
+    const afterAbort = document.querySelectorAll('canvas').length;
+    for (const tier of ['webgpu', 'css'] as const) (await start({ tier })).engine.dispose();
+    const clean = (html: string) => html.replaceAll(' style=""', '');
+    return { aborted, afterAbort, same: clean(container.outerHTML) === before[0] && clean(glass.outerHTML) === before[1] };
+  });
+  expect(result).toEqual({ aborted: true, afterAbort: 0, same: true });
+});
+
+test('zero-size and oversized-radius elements draw without errors', async ({ page }) => {
+  const problems: string[] = [];
+  page.on('console', (message) => { if (message.type() === 'error') problems.push(message.text()); });
+  await open(page);
+  const errors = await page.evaluate(async () => {
+    const { glass, start, frames } = window.lab;
+    glass.style.width = '0px';
+    const { engine, errors } = await start({ tier: 'webgpu' }, { shape: { type: 'rect', radius: 900 } });
+    glass.style.width = '30px';
+    engine.invalidate();
+    await frames(10);
+    return errors;
+  });
+  expect([...errors, ...problems]).toEqual([]);
+});

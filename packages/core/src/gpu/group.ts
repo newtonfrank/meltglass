@@ -1,8 +1,9 @@
-import { Color, Vector2, Vector3, Vector4 } from 'three/webgpu';
+import {
+  AddEquation, Color, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, SRGBColorSpace, Vector2, Vector3, Vector4,
+} from 'three/webgpu';
 import type { Mesh, TextureNode, UniformNode } from 'three/webgpu';
-import { uniform, uniformArray, vec4 } from 'three/tsl';
+import { uniform, uniformArray } from 'three/tsl';
 import type { TrackedRect } from '../dom/index.js';
-import { encodeSRGB } from '../tsl/color.js';
 import { glassColor } from '../tsl/glass.js';
 import { MAX_GROUP_SHAPES, groupField } from '../tsl/field.js';
 import { getShape } from '../tsl/shapes.js';
@@ -24,6 +25,7 @@ export interface GroupFrame {
 }
 
 const SHADOW_MARGIN = 44;
+const MIN_BEZEL = 8;
 const TAPS = { low: 3, medium: 5, high: 7 } as const;
 const NUMERIC = [
   'ior', 'thickness', 'bezel', 'profile', 'dispersion', 'roughness', 'fresnel', 'glint', 'vibrancy', 'scrim', 'shadow',
@@ -64,7 +66,12 @@ export class GroupMesh {
     const field = custom
       ? custom(position.sub(first.xy), first.zw)
       : groupField(position, { boxes, radii: this.radiiNode, count: this.count, melt: this.melt });
-    const color = glassColor({
+    material.transparent = true;
+    material.blending = CustomBlending;
+    material.blendEquation = AddEquation;
+    material.blendSrc = OneFactor;
+    material.blendDst = OneMinusSrcAlphaFactor;
+    material.fragmentNode = glassColor({
       position, field, backdrop,
       stage: stage.size,
       pixelRatio: stage.pixelRatio,
@@ -72,17 +79,19 @@ export class GroupMesh {
       optics: { ...this.numbers, tint: uniform(this.tint) },
       spectrumTaps: TAPS[quality],
     });
-    material.fragmentNode = vec4(encodeSRGB(color), 1);
   }
 
   update({ members, optics, melt, light }: GroupFrame): void {
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     let used = 0;
+    let tightest = Infinity;
     for (const member of members) {
       const { rect } = member;
       if (!rect.visible || rect.width <= 0 || rect.height <= 0 || used === MAX_GROUP_SHAPES) continue;
       this.boxes[used]?.set(rect.x + rect.width / 2, rect.y + rect.height / 2, rect.width / 2, rect.height / 2);
-      this.radii[used] = cornerRadius(member);
+      const radius = cornerRadius(member);
+      this.radii[used] = radius;
+      tightest = Math.min(tightest, radius);
       minX = Math.min(minX, rect.x);
       minY = Math.min(minY, rect.y);
       maxX = Math.max(maxX, rect.x + rect.width);
@@ -97,9 +106,11 @@ export class GroupMesh {
     this.melt.value = melt;
     this.light.value.set(light.x, light.y);
     for (const key of NUMERIC) this.numbers[key].value = optics[key];
+    // A rim wider than the corner radius folds into a visible diagonal crease.
+    if (members[0]?.shape.type !== 'custom') this.numbers.bezel.value = Math.min(optics.bezel, Math.max(tightest, MIN_BEZEL));
     if (optics.tint !== this.tintSource) {
       this.tintSource = optics.tint;
-      const { r, g, b } = new Color(optics.tint);
+      const { r, g, b } = new Color(optics.tint).getRGB({ r: 0, g: 0, b: 0 }, SRGBColorSpace);
       this.tint.set(r, g, b);
     }
   }

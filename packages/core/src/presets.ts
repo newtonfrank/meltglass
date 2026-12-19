@@ -2,20 +2,20 @@ import type { GlassOptics, PresetName } from './types.js';
 
 export const presets: Readonly<Record<PresetName, Readonly<GlassOptics>>> = {
   clear: {
-    ior: 1.5, thickness: 44, bezel: 30, profile: 2.2, dispersion: 0.03, roughness: 0, fresnel: 1, glint: 0.7,
-    vibrancy: 0.08, tint: '#ffffff', scrim: 0.015, shadow: 0.22,
+    ior: 1.5, thickness: 62, bezel: 34, profile: 2.2, dispersion: 0.022, roughness: 0, fresnel: 0.9, glint: 0.75,
+    vibrancy: 0.1, tint: '#ffffff', scrim: 0.04, shadow: 0.24,
   },
   frosted: {
-    ior: 1.45, thickness: 30, bezel: 24, profile: 2.5, dispersion: 0.01, roughness: 14, fresnel: 0.8, glint: 0.5,
-    vibrancy: 0.35, tint: '#ffffff', scrim: 0.12, shadow: 0.2,
+    ior: 1.45, thickness: 40, bezel: 26, profile: 2.5, dispersion: 0.01, roughness: 14, fresnel: 0.6, glint: 0.55,
+    vibrancy: 0.35, tint: '#ffffff', scrim: 0.14, shadow: 0.2,
   },
   prism: {
-    ior: 1.52, thickness: 60, bezel: 38, profile: 2, dispersion: 0.14, roughness: 0, fresnel: 1, glint: 0.9,
-    vibrancy: 0.15, tint: '#ffffff', scrim: 0.01, shadow: 0.24,
+    ior: 1.55, thickness: 92, bezel: 40, profile: 2, dispersion: 0.14, roughness: 0, fresnel: 0.9, glint: 0.9,
+    vibrancy: 0.15, tint: '#ffffff', scrim: 0.02, shadow: 0.26,
   },
   mercury: {
-    ior: 2.4, thickness: 130, bezel: 60, profile: 2, dispersion: 0.04, roughness: 2, fresnel: 5, glint: 1.1,
-    vibrancy: -0.75, tint: '#8d97a6', scrim: 0.3, shadow: 0.36,
+    ior: 1.9, thickness: 120, bezel: 64, profile: 2, dispersion: 0.02, roughness: 3, fresnel: 5.2, glint: 0.8,
+    vibrancy: -0.8, tint: '#aab2bf', scrim: 0.35, shadow: 0.36,
   },
 };
 

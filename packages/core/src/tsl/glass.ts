@@ -1,8 +1,9 @@
 import {
-  Fn, clamp, dot, exp, float, log2, max, mix, normalize, pow, saturate, select, smoothstep,
-  textureBicubicLevel, vec2, vec3, vec4,
+  Fn, dot, exp, float, log2, max, mix, normalize, pow, saturate, select, smoothstep, textureBicubicLevel, vec2, vec3,
+  vec4,
 } from 'three/tsl';
 import type { Node, TextureNode } from 'three/webgpu';
+import { encodeSRGB } from './color.js';
 import { bezelProfile, refractOffset, surfaceNormal } from './optics.js';
 import type { FieldNode } from './field.js';
 
@@ -16,7 +17,7 @@ export interface OpticsNodes {
   fresnel: Node<'float'>;
   glint: Node<'float'>;
   vibrancy: Node<'float'>;
-  /** Linear RGB. */
+  /** Display-encoded RGB. */
   tint: Node<'vec3'>;
   scrim: Node<'float'>;
   shadow: Node<'float'>;
@@ -47,8 +48,8 @@ const spectralWeight = (s: number): [number, number, number] => [
   Math.max(0, 1 - Math.abs(s - 1)),
 ];
 
-/** Returns opaque linear colour: the backdrop where there is no glass, the glass where there is. */
-export const glassColor = (input: GlassInput): Node<'vec3'> => {
+/** Returns display-encoded colour with premultiplied alpha: the glass, plus a soft shadow outside it. */
+export const glassColor = (input: GlassInput): Node<'vec4'> => {
   const { position, backdrop, stage, pixelRatio, light, optics } = input;
   const taps = input.spectrumTaps ?? 3;
 
@@ -61,10 +62,6 @@ export const glassColor = (input: GlassInput): Node<'vec3'> => {
     // Blur radius in device pixels maps to a mip level; bicubic filtering hides the mip texels.
     const lod = log2(max(optics.roughness.mul(pixelRatio), float(1))).toVar();
     const frosted = (p: Node<'vec2'>) => textureBicubicLevel(backdrop.sample(p.div(stage)), lod).rgb;
-
-    const base = sharp(position).toVar();
-    const shade = exp(max(distance, float(0)).div(18).pow2().negate()).mul(optics.shadow);
-    const outside = base.mul(shade.oneMinus());
 
     const dome = bezelProfile(distance, optics.bezel, optics.profile).toVar();
     const slope = dome.y.mul(optics.thickness).div(max(optics.bezel, float(1e-3)));
@@ -85,24 +82,28 @@ export const glassColor = (input: GlassInput): Node<'vec3'> => {
 
     const luma = dot(refracted, LUMA);
     const vivid = max(mix(vec3(luma), refracted, optics.vibrancy.add(1)), vec3(0));
-    const body = mix(vivid, optics.tint, optics.scrim).toVar();
+    // From here on colours are display-encoded, so a 10% tint looks like 10% on any backdrop and matches the CSS tier.
+    const body = mix(encodeSRGB(vivid), optics.tint, optics.scrim).toVar();
 
-    // The far side of the scene stands in for an environment map.
-    const ambient = textureBicubicLevel(backdrop.sample(position.sub(gradient.mul(60)).div(stage)), float(6)).rgb;
-    const facing = clamp(normal.z, 0, 1);
-    const f0 = pow(optics.ior.sub(1).div(optics.ior.add(1)), float(2));
-    const schlick = f0.add(f0.oneMinus().mul(pow(facing.oneMinus(), float(5)))).mul(optics.fresnel);
-    const reflected = ambient.mul(0.6).add(0.4);
-    const lit = mix(body, reflected, saturate(schlick)).toVar();
+    // Reflections use a soft light above a dark floor, coloured by the scene around the glass.
+    const around = encodeSRGB(textureBicubicLevel(backdrop.sample(position.sub(normal.xy.mul(60)).div(stage)), float(6)).rgb);
+    const tilt = dot(normal.xy, light);
+    const studio = smoothstep(float(-0.25), float(0.85), tilt).add(smoothstep(float(0.35), float(0.95), tilt.negate()).mul(0.45));
+    const reflected = mix(around.mul(0.35), mix(around, vec3(1), 0.75), saturate(studio));
+    const grazing = pow(saturate(normal.z).oneMinus(), float(5));
+    // Above 1, fresnel also lifts the head-on reflection, which is what makes metal read as metal.
+    const mirror = saturate(grazing.mul(optics.fresnel).add(max(optics.fresnel.sub(1), float(0)).mul(0.16)));
+    const lit = mix(body, reflected, mirror).toVar();
 
     // A polished edge catches the light on the near side and, more faintly, through the far side.
     const toward = dot(normalize(gradient.add(vec2(1e-5))), light);
-    const catchLight = pow(saturate(toward), float(3)).add(pow(saturate(toward.negate()), float(3)).mul(0.55));
-    const edge = smoothstep(float(0), float(0.75), distance.negate())
-      .mul(smoothstep(float(1.25), float(2.75), distance.negate()).oneMinus());
-    lit.addAssign(edge.mul(catchLight.mul(0.9).add(0.12)).mul(optics.glint));
+    const catchLight = pow(saturate(toward), float(2)).add(pow(saturate(toward.negate()), float(2)).mul(0.5));
+    const edge = smoothstep(float(0), float(0.6), distance.negate())
+      .mul(smoothstep(float(1), float(2.5), distance.negate()).oneMinus());
+    lit.addAssign(edge.mul(catchLight.add(0.1)).mul(optics.glint));
 
     const coverage = saturate(distance.mul(pixelRatio).negate().add(0.5));
-    return mix(outside, lit, coverage);
+    const shade = exp(max(distance, float(0)).div(18).pow2().negate()).mul(optics.shadow).mul(coverage.oneMinus());
+    return vec4(saturate(lit).mul(coverage), coverage.add(shade));
   })();
 };
