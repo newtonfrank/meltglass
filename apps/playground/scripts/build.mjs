@@ -20,7 +20,7 @@ for (const name of names) {
   const file = `${root}dist/${name}.html`;
   let html = (await readFile(file, 'utf8')).replace('<!--app-->', () => render(name));
   // Link previews need a full address, which is only known when deploying.
-  if (site) html = html.replace('content="/og.png"', `content="${site}/og.png"`);
+  if (site) html = html.replace('content="/og.jpg"', `content="${site}/og.jpg"`);
   await writeFile(file, html);
 }
 await rm(server, { recursive: true });

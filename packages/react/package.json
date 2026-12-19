@@ -44,5 +44,20 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "three": "0.187.0"
-  }
+  },
+  "keywords": [
+    "react",
+    "glass",
+    "refraction",
+    "webgpu",
+    "webgl2",
+    "threejs",
+    "ui"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/meltglass/meltglass.git",
+    "directory": "packages/react"
+  },
+  "bugs": "https://github.com/meltglass/meltglass/issues"
 }

@@ -44,5 +44,25 @@
   "devDependencies": {
     "@types/three": "0.187.0",
     "three": "0.187.0"
+  },
+  "keywords": [
+    "glass",
+    "refraction",
+    "webgpu",
+    "webgl2",
+    "threejs",
+    "tsl",
+    "sdf",
+    "shader",
+    "ui"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/meltglass/meltglass.git",
+    "directory": "packages/core"
+  },
+  "bugs": "https://github.com/meltglass/meltglass/issues",
+  "publishConfig": {
+    "access": "public"
   }
 }

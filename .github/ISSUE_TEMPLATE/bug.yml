@@ -1,0 +1,59 @@
+name: Bug report
+description: Report a rendering, fallback, or API bug in meltglass
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened
+      description: Describe the bug and what you expected to happen.
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Chrome 159
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: macOS
+    validations:
+      required: true
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU
+      placeholder: Apple M2 / Intel / AMD / software
+    validations:
+      required: true
+  - type: dropdown
+    id: tier
+    attributes:
+      label: Active tier
+      options:
+        - webgpu
+        - webgl2
+        - css
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Package versions
+      description: Versions of meltglass, @meltglass/react (if used), and three.
+      placeholder: meltglass 0.0.0, three 0.187.0
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Provide a minimal reproduction link or code snippet and steps.
+    validations:
+      required: true

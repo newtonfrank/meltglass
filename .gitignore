@@ -8,3 +8,4 @@ dist
 /spikes
 test-results
 playwright-report
+/launch

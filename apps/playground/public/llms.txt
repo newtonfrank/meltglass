@@ -1,0 +1,126 @@
+# meltglass
+
+> Refractive glass surfaces that melt together. One TSL shader across WebGPU and WebGL2, with a CSS fallback.
+
+Repository: https://github.com/meltglass/meltglass
+License: MIT
+Packages: `meltglass`, `@meltglass/react`
+Peer dependency: `three` (`>=0.187.0 <0.188.0`)
+
+## Install
+
+Core library:
+```bash
+npm i meltglass three
+```
+
+React wrapper:
+```bash
+npm i meltglass @meltglass/react three
+```
+
+## Quick start (TypeScript)
+
+Give the container an explicit height. The engine sizes its canvas to the container.
+
+```ts
+import { LiquidGlassEngine } from 'meltglass';
+
+const container = document.getElementById('stage')!;
+const panel = document.getElementById('panel')!;
+
+const engine = await LiquidGlassEngine.create({
+  container,
+  backdrop: { type: 'image', src: '/photo.webp' },
+});
+
+const surface = engine.add(panel, {
+  preset: 'clear',
+  shape: { type: 'rect', radius: 'auto' },
+});
+
+surface.remove();
+engine.dispose();
+```
+
+## Quick start (React)
+
+```tsx
+import { GlassPanel, LiquidGlassProvider } from '@meltglass/react';
+
+export function Example() {
+  return (
+    <LiquidGlassProvider
+      backdrop={{ type: 'image', src: '/photo.webp' }}
+      style={{ height: 420 }}
+    >
+      <GlassPanel preset="frosted" shape={{ type: 'rect', radius: 24 }}>
+        <p>Real DOM text stays sharp and selectable.</p>
+      </GlassPanel>
+    </LiquidGlassProvider>
+  );
+}
+```
+
+## EngineOptions
+
+- `container: HTMLElement` — element the canvas attaches to.
+- `backdrop: Backdrop` — source to refract:
+  - `{ type: 'image', src: string }` (cross-origin needs `Access-Control-Allow-Origin`)
+  - `{ type: 'video', element: HTMLVideoElement }`
+  - `{ type: 'canvas', element: HTMLCanvasElement }`
+  - `{ type: 'scene', scene: Scene, camera: Camera, poster?: string, animated?: boolean }` (`animated: false` redraws only after `engine.invalidateBackdrop()`)
+  - `{ type: 'html', root: HTMLElement }` (experimental; uses HTML-in-Canvas where supported, CSS frost elsewhere)
+- `tier?: 'webgpu' | 'webgl2' | 'css' | 'auto'`
+- `quality?: 'low' | 'medium' | 'high' | 'auto'`
+- `maxPixelRatio?: number` (default `2`)
+- `signal?: AbortSignal` (aborting before creation finishes returns an already-disposed engine)
+
+## SurfaceOptions
+
+- `preset?: 'clear' | 'frosted' | 'prism' | 'mercury'`
+- `optics?: Partial<GlassOptics>`
+- `shape?: { type: 'rect'; radius: number | 'auto' } | { type: 'circle' } | { type: 'pill' } | { type: 'custom'; id: string }`
+- `group?: string` — surfaces with the same group melt together. The first one in the document sets the optics.
+- `melt?: number` — smooth-union distance in CSS pixels.
+- `interactive?: number | boolean` — swell under pointer, ripple on press, brighten nearby edges (`0` to `1`, or `true` for `1`).
+- `droplet?: number` — radius in CSS pixels of a drop that follows the pointer and melts into the group (needs `group`).
+
+## GlassOptics
+
+- `ior`: index of refraction (1 does not bend light, window glass is about 1.5).
+- `thickness`: height of the glass above the backdrop (CSS px).
+- `bezel`: width of the curved rim (CSS px).
+- `profile`: rim curve exponent (2 is a round dome; higher values flatten the centre).
+- `dispersion`: IOR difference between green and the red or blue end.
+- `roughness`: frosting blur radius (CSS px; 0 is clear).
+- `fresnel`: strength of angle-dependent reflection.
+- `glint`: strength of the highlight along the edge.
+- `vibrancy`: saturation change (0 unchanged, -1 greyscale).
+- `tint`: CSS colour mixed in by `scrim`.
+- `scrim`: tint opacity (0 to 1).
+- `shadow`: soft shadow opacity (0 to 1).
+
+## Presets
+
+| Preset | ior | thickness | bezel | profile | dispersion | roughness | fresnel | glint | vibrancy | tint | scrim | shadow |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `clear` | 1.5 | 62 | 34 | 2.2 | 0.022 | 0 | 0.9 | 0.75 | 0.1 | `#ffffff` | 0.04 | 0.24 |
+| `frosted` | 1.45 | 40 | 26 | 2.5 | 0.01 | 14 | 0.6 | 0.55 | 0.35 | `#ffffff` | 0.14 | 0.2 |
+| `prism` | 1.55 | 92 | 40 | 2 | 0.14 | 0 | 0.9 | 0.9 | 0.15 | `#ffffff` | 0.02 | 0.26 |
+| `mercury` | 1.9 | 120 | 64 | 2 | 0.02 | 3 | 5.2 | 0.8 | -0.8 | `#aab2bf` | 0.35 | 0.36 |
+
+## Custom shapes and motion
+
+- Register custom signed-distance fields via `registerShape(id, field)` from `meltglass/tsl`. The field receives `(p, halfSize)` and returns distance in `x` and outward gradient in `yz`.
+- Drive spring animation with `Spring` and `engine.onFrame` (or `useGlassFrame` in React). Return `true` while moving to keep scheduling frames.
+
+## Limits
+
+- At most 16 shapes merge in one group before it splits.
+- Glass over glass bends the backdrop, not the other glass.
+- Rotated elements use their bounding box.
+- Only the top-left corner radius is read.
+- In a group, the first surface in the document sets the optics.
+- Tested in Chrome on macOS only so far; Safari and Firefox are not tested yet.
+- Live HTML refraction requires HTML-in-Canvas (Chrome 157+); elsewhere it falls back to CSS frost.

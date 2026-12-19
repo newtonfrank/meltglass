@@ -1,0 +1,6 @@
+{
+  "name": "fixture-react18-cjs",
+  "private": true,
+  "scripts": { "check": "node check.cjs && node check.mjs" },
+  "dependencies": { "react": "18.3.1", "react-dom": "18.3.1", "three": "0.187.0" }
+}
