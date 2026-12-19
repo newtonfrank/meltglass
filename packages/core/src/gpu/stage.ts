@@ -130,6 +130,9 @@ export class GpuStage {
       this.groups.delete(key);
     }
     renderer.render(this.scene, this.camera);
+    // three keeps its own animation-frame loop alive after a draw, which would stop an idle page from sleeping.
+    // The next render() starts it again and does that frame's bookkeeping, so nothing is missed.
+    (renderer as unknown as { _animation?: { stop(): void } })._animation?.stop();
   }
 
   dispose(): void {

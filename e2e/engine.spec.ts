@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { countFrames, expectAsleep } from './idle.js';
 
 const open = async (page: Page) => {
   await page.goto('/engine.html');
@@ -89,6 +90,17 @@ for (const tier of ['webgpu', 'webgl2'] as const) {
       await expect.poll(outside).toBe(true);
       await page.mouse.move(700, 560);
       await expect.poll(outside).toBe(false);
+    });
+
+    test('lets the page sleep once still, and wakes for the pointer', async ({ page }) => {
+      await countFrames(page);
+      await open(page);
+      await page.evaluate(async (t) => void (await window.lab.start({ tier: t }, { interactive: true, group: 'a', droplet: 20 })), tier);
+      await expectAsleep(page);
+      const before = await page.evaluate(() => (window as unknown as { frameRequests: number }).frameRequests);
+      await page.mouse.move(200, 160);
+      await expect.poll(() => page.evaluate(() => (window as unknown as { frameRequests: number }).frameRequests)).toBeGreaterThan(before);
+      await expectAsleep(page);
     });
 
     test('a still scene redraws only after invalidateBackdrop', async ({ page }) => {

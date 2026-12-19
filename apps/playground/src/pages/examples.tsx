@@ -32,7 +32,7 @@ export default function Page() {
         <section key={id} id={id} className="show">
           <div className="show-text"><h2>{title}</h2><p>{text}</p></div>
           <Example />
-          <details><summary>Source for {title.toLowerCase()}</summary><Code label={`${title} source`}>{source}</Code></details>
+          <details><summary>{title} source</summary><Code label={`${title} source`}>{source}</Code></details>
         </section>
       ))}
     </Shell>

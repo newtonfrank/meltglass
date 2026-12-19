@@ -122,5 +122,5 @@ export function Example() {
 - Rotated elements use their bounding box.
 - Only the top-left corner radius is read.
 - In a group, the first surface in the document sets the optics.
-- Tested in Chrome on macOS only so far; Safari and Firefox are not tested yet.
+- Tested automatically in Chrome on macOS; Firefox 162 on macOS checked by hand (WebGL2). Safari, Windows and phones are not tested yet.
 - Live HTML refraction requires HTML-in-Canvas (Chrome 157+); elsewhere it falls back to CSS frost.

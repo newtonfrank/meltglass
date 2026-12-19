@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { countFrames, expectAsleep } from './idle.js';
 
 test.use({ baseURL: 'http://localhost:5198', viewport: { width: 1280, height: 800 } });
 
@@ -33,6 +34,15 @@ for (const path of PAGES) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${width}px wide`).toBeLessThanOrEqual(0);
     }
     expect(problems).toEqual([]);
+  });
+}
+
+for (const path of PAGES) {
+  test(`${path} goes to sleep when nobody touches it`, async ({ page }) => {
+    await countFrames(page);
+    await page.goto(path);
+    if (path !== '/docs.html') await expect(page.locator('.stage-live canvas').first()).toBeVisible({ timeout: 20_000 });
+    await expectAsleep(page);
   });
 }
 

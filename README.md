@@ -117,8 +117,8 @@ registerShape('tiles', (p) =>
 
 | Browser | Status |
 |---|---|
-| Chrome on macOS | Tested: WebGPU, WebGL2, live HTML and the CSS fallback |
-| FIREFOX_ROW |
+| Chrome 159 on macOS | Tested automatically: WebGPU, WebGL2, live HTML and the CSS fallback |
+| Firefox 162 on macOS | Checked by hand: WebGL2 refraction, melting and pointer effects. Live HTML gets frosted CSS glass. |
 | Safari | Not tested yet |
 | Other Chromium browsers, Windows, Android, iOS | Not tested yet |
 
@@ -135,7 +135,7 @@ Gzipped, from `pnpm size`:
 | GPU code, loaded only when there is a GPU | 8.1 KB |
 | three.js, loaded only when there is a GPU | about 230 KB |
 
-`pnpm bench` drags each demo hard for five seconds. On an Apple M2 with 8 GB of memory, Chrome 159, 1440 × 900, on a 60 Hz clock, all four demos held 60 fps on WebGPU and on WebGL2 (median 16.7 ms, 95th percentile 16.8 ms, one late frame in about 2,400). Frame rate is capped at 60 there, so this shows it keeps up, not how much headroom is left. Phones have not been measured.
+`pnpm bench` drags each demo hard for five seconds. On an Apple M2 with 8 GB of memory, Chrome 159, 1440 × 900, on a 60 Hz clock, all four demos held 60 fps on WebGPU and on WebGL2 (median 16.7 ms, 95th percentile 16.8 ms). Over two runs, one frame in about 4,800 was late. Frame rate is capped at 60 there, so this shows it keeps up, not how much headroom is left. Phones have not been measured.
 
 Quality adapts by itself: when frames run late, resolution and sample counts go down before motion does.
 

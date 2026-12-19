@@ -1,20 +1,17 @@
 // Installs the packed tarballs into throwaway copies of each fixture, the way a user would, and runs its check.
-// Run `pnpm build` first. `node fixtures/run.mjs install` or `check` runs one half; no argument runs both.
+// Run `pnpm build` first.
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const work = join(process.env.FIXTURE_DIR ?? tmpdir(), 'meltglass-fixtures');
+const work = mkdtempSync(join(tmpdir(), 'meltglass-fixtures-'));
 const names = ['react18-cjs', 'next-app'];
 const run = (cwd, ...args) => execFileSync('corepack', ['pnpm', ...args], { cwd, stdio: 'inherit' });
-const half = process.argv[2];
 
-if (half !== 'check') {
-  rmSync(work, { recursive: true, force: true });
-  mkdirSync(work, { recursive: true });
+try {
   for (const name of ['core', 'react']) run(join(root, 'packages', name), 'pack', '--out', join(work, `${name}.tgz`));
   for (const name of names) {
     const cwd = join(work, name);
@@ -27,8 +24,8 @@ if (half !== 'check') {
     writeFileSync(join(cwd, 'package.json'), JSON.stringify(manifest, null, 2));
     run(cwd, 'install', '--ignore-workspace', '--no-frozen-lockfile');
   }
-}
-if (half !== 'install') {
+
   for (const name of names) run(join(work, name), 'run', 'check');
+} finally {
   rmSync(work, { recursive: true, force: true });
 }

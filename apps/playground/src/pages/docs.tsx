@@ -259,7 +259,8 @@ useGlassFrame((dt, now) => {
           <section className="docs-section" aria-labelledby="browser-support">
             <h2 id="browser-support">Browser support</h2>
             <p>
-              So far, meltglass has been tested in Chrome on macOS only. Safari and Firefox are not tested yet.
+              Chrome on macOS is tested automatically. Firefox 162 on macOS has been checked by hand and uses WebGL2.
+              Safari, Windows and phones are not tested yet.
             </p>
             <div className="docs-table-wrap" tabIndex={0} role="region" aria-label="Browser support tiers">
               <table>
