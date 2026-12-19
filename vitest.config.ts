@@ -10,5 +10,5 @@ export default defineConfig({
       { find: /^meltglass$/, replacement: core('index.ts') },
     ],
   },
-  test: { include: ['packages/*/test/**/*.test.{ts,tsx}'] },
+  test: { include: ['packages/*/test/**/*.test.{ts,tsx}', 'apps/playground/test/**/*.test.ts'] },
 });

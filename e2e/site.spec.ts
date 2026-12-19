@@ -47,38 +47,9 @@ for (const path of PAGES) {
 }
 
 test('pages have their text before any script runs', async ({ request }) => {
-  for (const [path, text] of [['/', 'Glass that melts together'], ['/examples.html', 'Merging drops'], ['/lab.html', 'Index of refraction'], ['/docs.html', 'Quick start']] as const) {
+  for (const [path, text] of [['/', 'Glass that bends'], ['/examples.html', 'Merging drops'], ['/lab.html', 'Index of refraction'], ['/docs.html', 'Quick start']] as const) {
     expect(await (await request.get(path)).text()).toContain(text);
   }
-});
-
-test('hero tiles move by drag and by arrow keys, then come to rest', async ({ page }) => {
-  await page.goto('/');
-  const grid = page.getByRole('group', { name: /Glass tiles/ });
-  await expect(page.locator('h1[data-painted]')).toBeVisible({ timeout: 20_000 });
-  const stage = page.locator('.hero-stage');
-  const atRest = async () => {
-    let last = '';
-    await expect.poll(async () => {
-      const now = (await stage.screenshot({ scale: 'css' })).toString('base64');
-      const same = now === last;
-      last = now;
-      return same;
-    }, { timeout: 15_000, intervals: [250] }).toBe(true);
-    return last;
-  };
-  const start = await atRest();
-  const { cx, cy } = await box(grid);
-  await page.mouse.move(cx, cy);
-  await page.mouse.down();
-  await page.mouse.move(cx - 90, cy - 40, { steps: 6 });
-  await page.mouse.up();
-  await page.mouse.move(2, 2);
-  const dragged = await atRest();
-  expect(dragged).not.toBe(start);
-  await grid.focus();
-  await page.keyboard.press('ArrowRight');
-  expect(await atRest()).not.toBe(dragged);
 });
 
 test('dock icons swell under the pointer and shrink back', async ({ page }) => {
