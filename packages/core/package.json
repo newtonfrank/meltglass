@@ -1,0 +1,48 @@
+{
+  "name": "meltglass",
+  "version": "0.0.0",
+  "description": "Refractive glass surfaces that melt together. WebGPU and WebGL2 from one TSL shader, with a CSS fallback.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./tsl": {
+      "import": {
+        "types": "./dist/tsl.d.ts",
+        "default": "./dist/tsl.js"
+      },
+      "require": {
+        "types": "./dist/tsl.d.cts",
+        "default": "./dist/tsl.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "three": ">=0.187.0 <0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "three": "0.187.0"
+  }
+}
