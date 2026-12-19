@@ -1,4 +1,5 @@
-import type { Backdrop, GlassOptics, Shape } from '../types.js';
+import { resolveOptics } from '../presets.js';
+import type { Backdrop, Shape, SurfaceOptions } from '../types.js';
 
 type Restore = () => void;
 
@@ -21,24 +22,29 @@ const shapeRadius = (shape: Shape): Record<string, string> => {
   return shape.type === 'rect' && shape.radius !== 'auto' ? { 'border-radius': `${shape.radius}px` } : {};
 };
 
-/** Frosted glass from plain CSS. `plain` is for people who asked for less transparency. */
-export function applyCssGlass(element: HTMLElement, optics: GlassOptics, shape: Shape, plain: boolean): Restore {
-  if (shape.type === 'custom') return () => {};
-  if (plain) {
-    return overrideStyles(element, {
-      background: 'Canvas', color: 'CanvasText', outline: '1px solid CanvasText', 'outline-offset': '-1px', ...shapeRadius(shape),
-    });
-  }
-  const blur = Math.max(6, optics.roughness);
-  const filter = `blur(${blur}px) saturate(${Math.round((1 + optics.vibrancy) * 100)}%)`;
+/** The CSS tier's look as property/value pairs, so a server can render it before any script runs. */
+export function cssGlass({ preset, optics: overrides, shape = { type: 'rect', radius: 'auto' } }: SurfaceOptions = {}): Record<string, string> {
+  if (shape.type === 'custom') return {};
+  const optics = resolveOptics(preset, overrides);
+  const filter = `blur(${Math.max(6, optics.roughness)}px) saturate(${Math.round((1 + optics.vibrancy) * 100)}%)`;
   const tint = Math.round(Math.max(0.12, optics.scrim) * 100);
   const glint = Math.min(0.7, 0.25 + optics.glint * 0.35).toFixed(2);
-  return overrideStyles(element, {
+  return {
     'backdrop-filter': filter,
     '-webkit-backdrop-filter': filter,
     'background-color': `color-mix(in srgb, ${optics.tint} ${tint}%, transparent)`,
     'box-shadow': `inset 1px 1px 1px rgb(255 255 255 / ${glint}), inset -1px -1px 1px rgb(255 255 255 / 0.2), 0 6px 24px rgb(0 0 0 / ${optics.shadow.toFixed(2)})`,
     ...shapeRadius(shape),
+  };
+}
+
+/** Applies the CSS look. `plain` is for people who asked for less transparency. */
+export function applyCssGlass(element: HTMLElement, options: SurfaceOptions, plain: boolean): Restore {
+  if (!plain) return overrideStyles(element, cssGlass(options));
+  if (options.shape?.type === 'custom') return () => {};
+  return overrideStyles(element, {
+    background: 'Canvas', color: 'CanvasText', outline: '1px solid CanvasText', 'outline-offset': '-1px',
+    ...(options.shape && shapeRadius(options.shape)),
   });
 }
 

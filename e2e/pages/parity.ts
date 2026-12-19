@@ -45,7 +45,7 @@ async function run(forceWebGL: boolean) {
   const depth = uv().x.mul(40).negate();
   const slope = uv().y.mul(6);
   const dome = bezelProfile(depth, float(30), float(2.2));
-  const bend = refractOffset(surfaceNormal(vec2(0.6, 0.8), slope), float(50), float(1.5));
+  const bend = refractOffset(surfaceNormal(vec2(0.6, 0.8).mul(slope)), float(50), float(1.5));
 
   const result = {
     backend: (renderer.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'webgpu' : 'webgl2',

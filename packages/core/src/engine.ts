@@ -5,11 +5,26 @@ import { applyCssGlass, showCssBackdrop } from './fallback/css.js';
 import { Governor } from './gpu/governor.js';
 import type { GpuStage, StageGroup } from './gpu/stage.js';
 import { defaultPreset, resolveOptics } from './presets.js';
+import { Spring } from './spring.js';
 import type {
   Backdrop, EngineEvents, EngineOptions, GlassSurface, SurfaceOptions, Tier,
 } from './types.js';
 
 type Listener<K extends keyof EngineEvents> = (value: EngineEvents[K]) => void;
+
+/** Called before each frame with seconds since the last one. Return true to keep frames coming. */
+export type FrameCallback = (dt: number, now: number) => boolean | void;
+
+/** Pointer response of one merge group, eased over time. */
+interface Response {
+  lightX: Spring;
+  lightY: Spring;
+  energy: Spring;
+  dropX: Spring;
+  dropY: Spring;
+  dropRadius: Spring;
+  ripple: { x: number; y: number; age: number; strength: number };
+}
 
 interface SurfaceState {
   id: number;
@@ -22,6 +37,21 @@ const MAX_GROUP_SHAPES = 16;
 const DEFAULT_MELT = 24;
 const REST_LIGHT = { x: -0.6, y: -0.8 };
 const STATS_INTERVAL_MS = 500;
+const LIFT_HEIGHT = 46;
+const NEAR = 150;
+const RIPPLE_SECONDS = 1.5;
+
+const createResponse = (): Response => ({
+  lightX: new Spring(REST_LIGHT.x, { stiffness: 90, damping: 17 }),
+  lightY: new Spring(REST_LIGHT.y, { stiffness: 90, damping: 17 }),
+  energy: new Spring(0, { stiffness: 130, damping: 20 }),
+  dropX: new Spring(0, { stiffness: 420, damping: 34 }),
+  dropY: new Spring(0, { stiffness: 420, damping: 34 }),
+  dropRadius: new Spring(0, { stiffness: 200, damping: 20 }),
+  ripple: { x: 0, y: 0, age: RIPPLE_SECONDS, strength: 0 },
+});
+
+type PendingGroup = StageGroup & { members: StageGroup['members'][number][]; interactive: number; dropletRadius: number };
 
 const toError = (value: unknown): Error => (value instanceof Error ? value : new Error(String(value)));
 
@@ -37,11 +67,16 @@ export class LiquidGlassEngine {
   private readonly tracker: SurfaceTracker;
   private readonly scheduler: Scheduler;
   private readonly cleanups: (() => void)[] = [];
-  private readonly lights = new Map<string, { x: number; y: number }>();
+  private readonly responses = new Map<string, Response>();
+  private readonly frameCallbacks = new Set<FrameCallback>();
   private governor: Governor;
   private backdrop: Backdrop;
   private restoreBackdrop: (() => void) | undefined;
+  /** Viewport coordinates, converted once per frame so pointer events never force layout. */
   private pointer: { x: number; y: number } | undefined;
+  private press: { x: number; y: number } | undefined;
+  private lastFrame = 0;
+  private dt = 0;
   private work: Promise<void> = Promise.resolve();
   private nextId = 0;
   private lostCount = 0;
@@ -52,8 +87,8 @@ export class LiquidGlassEngine {
     const { container } = options;
     this.backdrop = options.backdrop;
     this.governor = this.createGovernor('webgpu');
-    this.scheduler = new Scheduler({ read: () => this.tracker.read(), write: (now) => this.draw(now) });
-    this.scheduler.pause('css');
+    this.scheduler = new Scheduler({ read: (now) => this.beginFrame(now), write: (now) => this.draw(now) });
+    this.scheduler.pause('switching');
     this.tracker = new SurfaceTracker(container, () => this.scheduler.invalidate());
     this.prepareContainer(container);
     this.watchEnvironment(container);
@@ -62,8 +97,13 @@ export class LiquidGlassEngine {
   /** Resolves once the first tier is running. A missing or broken GPU gives the CSS tier, not a rejection. */
   static async create(options: EngineOptions): Promise<LiquidGlassEngine> {
     const engine = new LiquidGlassEngine(options);
-    options.signal?.addEventListener('abort', () => engine.dispose(), { once: true });
-    if (options.signal?.aborted) engine.dispose();
+    const { signal } = options;
+    if (signal) {
+      const abort = () => engine.dispose();
+      signal.addEventListener('abort', abort, { once: true });
+      engine.cleanups.push(() => signal.removeEventListener('abort', abort));
+      if (signal.aborted) engine.dispose();
+    }
     await engine.enqueue(() => engine.chooseTier());
     return engine;
   }
@@ -114,6 +154,26 @@ export class LiquidGlassEngine {
   /** Draw again after changing something the engine cannot see, such as a uniform in a custom shape. */
   invalidate(): void { this.scheduler.invalidate(); }
 
+  /** Like `invalidate`, and also redraws a scene backdrop created with `animated: false`. */
+  invalidateBackdrop(): void {
+    this.stage?.invalidateBackdrop();
+    this.scheduler.invalidate();
+  }
+
+  /** Runs in step with the engine, in every tier, and pauses when the stage is hidden or offscreen. */
+  onFrame(callback: FrameCallback): () => void {
+    this.frameCallbacks.add(callback);
+    this.scheduler.invalidate();
+    return () => { this.frameCallbacks.delete(callback); };
+  }
+
+  /** Places the pointer by hand, in container coordinates, for keyboard or scripted control. Null clears it. */
+  setPointer(point: { x: number; y: number } | null): void {
+    const { origin } = this.tracker;
+    this.pointer = point ? { x: point.x + origin.x, y: point.y + origin.y } : undefined;
+    this.scheduler.invalidate();
+  }
+
   dispose(): void {
     if (this.isDisposed) return;
     this.isDisposed = true;
@@ -122,6 +182,7 @@ export class LiquidGlassEngine {
     this.leaveTier();
     this.surfaces.clear();
     this.listeners.clear();
+    this.frameCallbacks.clear();
     for (const cleanup of this.cleanups.splice(0)) cleanup();
   }
 
@@ -158,7 +219,7 @@ export class LiquidGlassEngine {
       this.governor = this.createGovernor(tier);
       this.setTier(tier);
       this.scheduler.setContinuous(stage.continuous);
-      this.scheduler.resume('css');
+      this.scheduler.resume('switching');
     } catch (error) {
       stage?.dispose();
       this.stage = undefined;
@@ -173,10 +234,12 @@ export class LiquidGlassEngine {
     this.restoreBackdrop = showCssBackdrop(this.options.container, this.backdrop);
     this.setTier('css');
     for (const surface of this.surfaces.values()) this.paintCss(surface);
+    this.scheduler.setContinuous(false);
+    this.scheduler.resume('switching');
   }
 
   private leaveTier(): void {
-    if (!this.isDisposed) this.scheduler.pause('css');
+    if (!this.isDisposed) this.scheduler.pause('switching');
     this.stage?.dispose();
     this.stage = undefined;
     this.restoreBackdrop?.();
@@ -191,7 +254,7 @@ export class LiquidGlassEngine {
   private recover(): void {
     const tier = this.currentTier;
     this.lostCount++;
-    this.scheduler.pause('css');
+    this.scheduler.pause('switching');
     void this.enqueue(() => this.enterTier(this.lostCount > 1 ? nextTierDown(tier) : tier));
   }
 
@@ -220,11 +283,17 @@ export class LiquidGlassEngine {
 
   private paintCss(surface: SurfaceState): void {
     surface.restoreCss?.();
-    const { preset, optics, shape } = surface.options;
     const auto = (this.options.tier ?? 'auto') === 'auto';
-    surface.restoreCss = applyCssGlass(
-      surface.element, resolveOptics(preset, optics), shape ?? { type: 'rect', radius: 'auto' }, auto && prefersPlainSurfaces(),
-    );
+    surface.restoreCss = applyCssGlass(surface.element, surface.options, auto && prefersPlainSurfaces());
+  }
+
+  private beginFrame(now: number): boolean {
+    // The first frame after a rest has no meaningful delta; assume one 60 Hz frame.
+    const elapsed = (now - this.lastFrame) / 1000;
+    this.dt = elapsed > 0 && elapsed < 0.1 ? elapsed : 1 / 60;
+    this.lastFrame = now;
+    for (const callback of [...this.frameCallbacks]) if (callback(this.dt, now) === true) this.scheduler.invalidate();
+    return this.tracker.read();
   }
 
   private draw(now: number): void {
@@ -252,7 +321,7 @@ export class LiquidGlassEngine {
   }
 
   private collectGroups(): StageGroup[] {
-    const groups = new Map<string, StageGroup & { members: StageGroup['members'][number][] }>();
+    const groups = new Map<string, PendingGroup>();
     const sizes = new Map<string, number>();
     for (const { id, element, options } of this.surfaces.values()) {
       const rect = this.tracker.get(element);
@@ -276,29 +345,82 @@ export class LiquidGlassEngine {
         optics: resolveOptics(options.preset ?? defaultPreset, options.optics),
         melt: options.group === undefined ? 0 : (options.melt ?? DEFAULT_MELT),
         light: REST_LIGHT,
+        pointer: { x: 0, y: 0, lift: 0, droplet: { x: 0, y: 0, radius: 0 }, ripple: { x: 0, y: 0, age: RIPPLE_SECONDS, strength: 0 } },
+        interactive: Number(options.interactive ?? 0),
+        dropletRadius: options.group === undefined ? 0 : (options.droplet ?? 0),
         ...(shape.type === 'custom' && { customShape: shape.id }),
       });
     }
-    for (const key of this.lights.keys()) if (!groups.has(key)) this.lights.delete(key);
-    for (const group of groups.values()) group.light = this.easeLight(group);
+    for (const key of this.responses.keys()) if (!groups.has(key)) this.responses.delete(key);
+    for (const group of groups.values()) this.respond(group);
+    this.press = undefined;
     return [...groups.values()];
   }
 
-  private easeLight({ key, members }: StageGroup): { x: number; y: number } {
-    const current = this.lights.get(key) ?? { ...REST_LIGHT };
-    this.lights.set(key, current);
-    const first = members[0];
-    if (!this.pointer || !first) return current;
-    const dx = this.pointer.x - (first.rect.x + first.rect.width / 2);
-    const dy = this.pointer.y - (first.rect.y + first.rect.height / 2);
+  /** Eases light, swelling, ripple and droplet toward where the pointer is now. */
+  private respond(group: PendingGroup): void {
+    const state = this.responses.get(group.key) ?? createResponse();
+    this.responses.set(group.key, state);
+    const { origin } = this.tracker;
+    const { dt } = this;
+    const at = this.pointer && { x: this.pointer.x - origin.x, y: this.pointer.y - origin.y };
+
+    let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+    for (const { rect } of group.members) {
+      left = Math.min(left, rect.x);
+      top = Math.min(top, rect.y);
+      right = Math.max(right, rect.x + rect.width);
+      bottom = Math.max(bottom, rect.y + rect.height);
+    }
+    const gapTo = (p: { x: number; y: number }) =>
+      Math.hypot(Math.max(left - p.x, 0, p.x - right), Math.max(top - p.y, 0, p.y - bottom));
+    const nearness = at ? Math.max(0, 1 - gapTo(at) / NEAR) : 0;
+
+    const dx = at ? at.x - (left + right) / 2 : 0;
+    const dy = at ? at.y - (top + bottom) / 2 : 0;
     const distance = Math.hypot(dx, dy);
-    if (distance < 1) return current;
-    const stepX = (dx / distance - current.x) * 0.16;
-    const stepY = (dy / distance - current.y) * 0.16;
-    current.x += stepX;
-    current.y += stepY;
-    if (Math.hypot(stepX, stepY) > 0.002) this.scheduler.invalidate();
-    return current;
+    state.lightX.target = distance > 1 ? dx / distance : REST_LIGHT.x;
+    state.lightY.target = distance > 1 ? dy / distance : REST_LIGHT.y;
+    state.energy.target = nearness * group.interactive;
+
+    const { container } = this.options;
+    const overStage = !!at && at.x >= 0 && at.y >= 0 && at.x <= container.clientWidth && at.y <= container.clientHeight;
+    state.dropRadius.target = overStage ? group.dropletRadius : 0;
+    if (at) {
+      // A new drop starts where the pointer is instead of flying in from the corner.
+      if (state.dropRadius.value < 0.5) {
+        state.dropX.snap(at.x);
+        state.dropY.snap(at.y);
+      }
+      state.dropX.target = at.x;
+      state.dropY.target = at.y;
+    }
+    if (this.press && group.interactive > 0) {
+      const p = { x: this.press.x - origin.x, y: this.press.y - origin.y };
+      if (gapTo(p) === 0) state.ripple = { ...p, age: 0, strength: group.interactive * 1.5 };
+    }
+
+    let moving = false;
+    for (const key of ['lightX', 'lightY', 'energy'] as const) moving = state[key].step(dt) || moving;
+    for (const key of ['dropX', 'dropY', 'dropRadius'] as const) moving = state[key].step(dt, 0.02) || moving;
+    if (state.ripple.age < RIPPLE_SECONDS) {
+      state.ripple.age += dt;
+      moving = true;
+    } else {
+      state.ripple.strength = 0;
+    }
+    if (moving) this.scheduler.invalidate();
+
+    const energy = Math.max(0, state.energy.value);
+    group.light = { x: state.lightX.value, y: state.lightY.value };
+    group.optics = { ...group.optics, glint: group.optics.glint * (1 + energy * 0.6) };
+    group.pointer = {
+      x: at?.x ?? state.dropX.value,
+      y: at?.y ?? state.dropY.value,
+      lift: energy * LIFT_HEIGHT,
+      droplet: { x: state.dropX.value, y: state.dropY.value, radius: Math.max(0, state.dropRadius.value) },
+      ripple: state.ripple,
+    };
   }
 
   private prepareContainer(container: HTMLElement): void {
@@ -317,11 +439,17 @@ export class LiquidGlassEngine {
       target.addEventListener(type, handler, { passive: true });
       this.cleanups.push(() => target.removeEventListener(type, handler));
     };
-    listen(window, 'pointermove', (event) => {
-      if (this.currentTier === 'css' || prefersReducedMotion()) return;
+    const follow = (event: Event) => {
+      if (this.currentTier === 'css' || prefersReducedMotion()) return false;
       const { clientX, clientY } = event as PointerEvent;
-      const rect = container.getBoundingClientRect();
-      this.pointer = { x: clientX - rect.x, y: clientY - rect.y };
+      this.pointer = { x: clientX, y: clientY };
+      this.scheduler.invalidate();
+      return true;
+    };
+    listen(window, 'pointermove', follow);
+    listen(window, 'pointerdown', (event) => { if (follow(event)) this.press = this.pointer; });
+    listen(document.documentElement, 'pointerleave', () => {
+      this.pointer = undefined;
       this.scheduler.invalidate();
     });
     const syncVisibility = () => (document.hidden ? this.scheduler.pause('hidden') : this.scheduler.resume('hidden'));

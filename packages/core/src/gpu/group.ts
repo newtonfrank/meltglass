@@ -22,6 +22,15 @@ export interface GroupFrame {
   optics: GlassOptics;
   melt: number;
   light: { x: number; y: number };
+  pointer: PointerFrame;
+}
+
+export interface PointerFrame {
+  x: number;
+  y: number;
+  lift: number;
+  droplet: { x: number; y: number; radius: number };
+  ripple: { x: number; y: number; age: number; strength: number };
 }
 
 const SHADOW_MARGIN = 44;
@@ -46,6 +55,10 @@ export class GroupMesh {
   private readonly count = uniform(1, 'int');
   private readonly melt = uniform(0);
   private readonly light = uniform(new Vector2(-0.6, -0.8));
+  private readonly pointer = uniform(new Vector2());
+  private readonly lift = uniform(0);
+  private readonly ripple = uniform(new Vector4());
+  private readonly droplet = uniform(new Vector3());
   private readonly tint = new Vector3();
   private readonly numbers = Object.fromEntries(NUMERIC.map((key) => [key, uniform(0)])) as Record<
     (typeof NUMERIC)[number], UniformNode<'float', number>
@@ -65,7 +78,7 @@ export class GroupMesh {
     const first = boxes.element(0);
     const field = custom
       ? custom(position.sub(first.xy), first.zw)
-      : groupField(position, { boxes, radii: this.radiiNode, count: this.count, melt: this.melt });
+      : groupField(position, { boxes, radii: this.radiiNode, count: this.count, melt: this.melt, droplet: this.droplet });
     material.transparent = true;
     material.blending = CustomBlending;
     material.blendEquation = AddEquation;
@@ -77,11 +90,12 @@ export class GroupMesh {
       pixelRatio: stage.pixelRatio,
       light: this.light,
       optics: { ...this.numbers, tint: uniform(this.tint) },
+      pointer: { position: this.pointer, lift: this.lift, ripple: this.ripple },
       spectrumTaps: TAPS[quality],
     });
   }
 
-  update({ members, optics, melt, light }: GroupFrame): void {
+  update({ members, optics, melt, light, pointer }: GroupFrame): void {
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     let used = 0;
     let tightest = Infinity;
@@ -100,6 +114,17 @@ export class GroupMesh {
     }
     this.mesh.visible = used > 0;
     if (used === 0) return;
+    const { droplet, ripple } = pointer;
+    this.pointer.value.set(pointer.x, pointer.y);
+    this.lift.value = pointer.lift;
+    this.ripple.value.set(ripple.x, ripple.y, ripple.age, ripple.strength);
+    this.droplet.value.set(droplet.x, droplet.y, droplet.radius);
+    if (droplet.radius > 0.5) {
+      minX = Math.min(minX, droplet.x - droplet.radius);
+      minY = Math.min(minY, droplet.y - droplet.radius);
+      maxX = Math.max(maxX, droplet.x + droplet.radius);
+      maxY = Math.max(maxY, droplet.y + droplet.radius);
+    }
     const margin = SHADOW_MARGIN + melt / 4;
     this.quad.bounds.set(minX - margin, minY - margin, maxX + margin, maxY + margin);
     this.count.value = used;
@@ -107,7 +132,7 @@ export class GroupMesh {
     this.light.value.set(light.x, light.y);
     for (const key of NUMERIC) this.numbers[key].value = optics[key];
     // A rim wider than the corner radius folds into a visible diagonal crease.
-    if (members[0]?.shape.type !== 'custom') this.numbers.bezel.value = Math.min(optics.bezel, Math.max(tightest, MIN_BEZEL));
+    if (members[0]?.shape.type !== 'custom') this.numbers.bezel.value = Math.min(optics.bezel, Math.max(tightest * 0.85, MIN_BEZEL));
     if (optics.tint !== this.tintSource) {
       this.tintSource = optics.tint;
       const { r, g, b } = new Color(optics.tint).getRGB({ r: 0, g: 0, b: 0 }, SRGBColorSpace);

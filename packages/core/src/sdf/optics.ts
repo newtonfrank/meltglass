@@ -1,5 +1,5 @@
 /** The dome is vertical at its very edge; flooring t keeps the slope finite. */
-const EDGE_FLOOR = 0.02;
+const EDGE_FLOOR = 0.05;
 
 /** Height from 0 at the edge to 1 on the plateau, and its derivative. */
 export function bezelHeight(d: number, bezel: number, profile: number): { h: number; dh: number } {

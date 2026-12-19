@@ -41,7 +41,7 @@ smoothUnion(a: FieldSample, b: FieldSample, k): FieldSample
   // h = max(k - |a.d - b.d|, 0) / k;  d = min(a.d, b.d) - h*h*k/4
   // the farther sample gets gradient weight h/2, the nearer 1 - h/2; k <= 0 is a hard min
 bezelHeight(d, bezel, profile): { h: number; dh: number }
-  // t = clamp(-d/bezel, 0, 1); h = (1-(1-t)^p)^(1/p); dh = dh/dt with t floored at 0.02
+  // t = clamp(-d/bezel, 0, 1); h = (1-(1-t)^p)^(1/p); dh = dh/dt with t floored at 0.05
 refractOffset(slopeX, slopeY, height, ior): { x: number; y: number }
   // normal = normalize(slopeX, slopeY, 1), incident (0,0,-1), eta = 1/ior, offset = r.xy / -r.z * height
 ```

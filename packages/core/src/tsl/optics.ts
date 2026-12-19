@@ -2,7 +2,7 @@ import { Fn, clamp, float, max, normalize, pow, refract, vec2, vec3 } from 'thre
 import type { Node } from 'three/webgpu';
 
 /** The dome is vertical at its very edge; flooring t keeps the slope finite. */
-export const EDGE_FLOOR = 0.02;
+export const EDGE_FLOOR = 0.05;
 
 /** x: height from 0 at the edge to 1 on the plateau. y: its derivative. Mirrors `bezelHeight` in `src/sdf`. */
 export const bezelProfile = /*@__PURE__*/ Fn(
@@ -24,6 +24,5 @@ export const refractOffset = /*@__PURE__*/ Fn(
   },
 );
 
-export const surfaceNormal = /*@__PURE__*/ Fn(([gradient, slope]: [Node<'vec2'>, Node<'float'>]) =>
-  normalize(vec3(gradient.mul(slope), 1)),
-);
+/** `slope` points downhill: for a dome, outward along the field gradient. */
+export const surfaceNormal = /*@__PURE__*/ Fn(([slope]: [Node<'vec2'>]) => normalize(vec3(slope, 1)));

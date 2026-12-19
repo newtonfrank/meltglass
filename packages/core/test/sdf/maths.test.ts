@@ -206,11 +206,11 @@ describe('bezelHeight', () => {
 
   it('floors only the derivative evaluation and supports the linear profile', () => {
     const edge = bezelHeight(0, 10, 8);
-    const floor = bezelHeight(-0.2, 10, 8);
+    const floor = bezelHeight(-0.5, 10, 8);
     expect(edge.h).toBe(0);
     expect(bezelHeight(-0.1, 10, 8).h).toBeLessThan(floor.h);
     expect(edge.dh).toBeCloseTo(floor.dh, 12);
-    expect(bezelHeight(-0.1, 10, 8).dh).toBeCloseTo(floor.dh, 12);
+    expect(bezelHeight(-0.3, 10, 8).dh).toBeCloseTo(floor.dh, 12);
     for (const t of [0, 0.01, 0.3, 1]) {
       const result = bezelHeight(-10 * t, 10, 1);
       expect(result.h).toBeCloseTo(t, 12);
@@ -222,7 +222,7 @@ describe('bezelHeight', () => {
     const step = 1e-5;
     for (const profile of [1, 1.5, 2, 3, 4, 5, 6, 7, 8]) {
       for (const [x] of seededPoints(17, 64, 1)) {
-        const t = 0.03 + Math.abs(x) * 0.93;
+        const t = 0.06 + Math.abs(x) * 0.9;
         const dh = (bezelHeight(-(t + step) * 10, 10, profile).h
           - bezelHeight(-(t - step) * 10, 10, profile).h) / (2 * step);
         expect(Math.abs(bezelHeight(-t * 10, 10, profile).dh - dh)).toBeLessThan(1e-4);

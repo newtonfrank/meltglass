@@ -32,6 +32,7 @@ export class GpuStage {
   private sourceQuad: ReturnType<typeof createStageQuad> | undefined;
   private readonly sourceScene = new Scene();
   private quality: Quality = 'high';
+  private sourceDirty = true;
   private disposed = false;
 
   private constructor(readonly renderer: WebGPURenderer, readonly canvas: HTMLCanvasElement) {
@@ -66,7 +67,8 @@ export class GpuStage {
   get continuous(): boolean { return this.source?.continuous ?? false; }
 
   async setBackdrop(backdrop: Backdrop, invalidate: () => void): Promise<void> {
-    const next = await this.createSource(backdrop, { renderer: this.renderer, canvas: this.canvas, invalidate });
+    const redraw = () => { this.sourceDirty = true; invalidate(); };
+    const next = await this.createSource(backdrop, { renderer: this.renderer, canvas: this.canvas, invalidate: redraw });
     if (this.disposed) return next.dispose();
     this.releaseSource();
     this.source = next;
@@ -76,8 +78,10 @@ export class GpuStage {
       this.sourceScene.add(this.sourceQuad.mesh);
     }
     this.fit();
-    invalidate();
+    redraw();
   }
+
+  invalidateBackdrop(): void { this.sourceDirty = true; }
 
   resize(width: number, height: number, pixelRatio: number, quality: Quality): void {
     if (quality !== this.quality) {
@@ -99,11 +103,15 @@ export class GpuStage {
   render(groups: readonly StageGroup[]): void {
     const { renderer } = this;
     if (!this.source) return;
-    this.source.beforeFrame?.();
-    renderer.setRenderTarget(this.target);
-    if (this.source.render) this.source.render(renderer);
-    else renderer.render(this.sourceScene, this.camera);
-    renderer.setRenderTarget(null);
+    // Redrawing the backdrop rebuilds its whole mip chain, so moving only the glass or the pointer skips it.
+    if (this.sourceDirty || this.source.continuous) {
+      this.sourceDirty = false;
+      this.source.beforeFrame?.();
+      renderer.setRenderTarget(this.target);
+      if (this.source.render) this.source.render(renderer);
+      else renderer.render(this.sourceScene, this.camera);
+      renderer.setRenderTarget(null);
+    }
 
     const stale = new Set(this.groups.keys());
     groups.forEach((frame, order) => {
@@ -142,6 +150,7 @@ export class GpuStage {
     this.base.bounds.set(0, 0, x, y);
     this.sourceQuad?.bounds.set(0, 0, x, y);
     this.source?.resize(x, y, pixelRatio.value);
+    this.sourceDirty = true;
   }
 
   private releaseSource(): void {
@@ -159,9 +168,9 @@ export class GpuStage {
       case 'canvas': return canvasSource(backdrop.element);
       case 'html': return htmlSource(backdrop.root, context);
       case 'scene': {
-        const { scene, camera } = backdrop;
+        const { scene, camera, animated = true } = backdrop;
         return {
-          continuous: true,
+          continuous: animated,
           render: (renderer) => renderer.render(scene, camera),
           resize(width, height) {
             const perspective = camera as PerspectiveCamera;

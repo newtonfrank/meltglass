@@ -40,7 +40,11 @@ export type Shape =
 
 export type Backdrop =
   /** `poster` is any CSS background, shown when no GPU is available. */
-  | { type: 'scene'; scene: Scene; camera: Camera; poster?: string }
+  | {
+      type: 'scene'; scene: Scene; camera: Camera; poster?: string;
+      /** False draws the scene only after `engine.invalidateBackdrop()`, so an idle page costs nothing. Default true. */
+      animated?: boolean;
+    }
   | { type: 'image'; src: string }
   | { type: 'video'; element: HTMLVideoElement }
   | { type: 'canvas'; element: HTMLCanvasElement }
@@ -66,6 +70,10 @@ export interface SurfaceOptions {
   group?: string;
   /** How far apart two surfaces in a group start to melt, in CSS pixels. */
   melt?: number;
+  /** Swell under the pointer, ripple on press and brighten nearby edges. 0 to 1, or true for 1. */
+  interactive?: number | boolean;
+  /** Radius of a glass drop that follows the pointer and melts into this group. Needs `group`. */
+  droplet?: number;
 }
 
 export interface GlassSurface {

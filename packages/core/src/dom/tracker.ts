@@ -36,6 +36,8 @@ export class SurfaceTracker {
   private readonly intersectionObserver: IntersectionObserver | undefined;
   private ratioQuery: MediaQueryList | undefined;
   private disposed = false;
+  /** Viewport position of the container at the last read. */
+  readonly origin = { x: 0, y: 0 };
 
   constructor(private readonly container: HTMLElement, private readonly onInvalidate: () => void) {
     this.doc = container.ownerDocument;
@@ -85,6 +87,8 @@ export class SurfaceTracker {
   read(): boolean {
     if (this.disposed) return false;
     const containerRect = this.container.getBoundingClientRect();
+    this.origin.x = containerRect.x;
+    this.origin.y = containerRect.y;
     const viewportWidth = this.view?.innerWidth ?? 0;
     const viewportHeight = this.view?.innerHeight ?? 0;
     let changed = false;

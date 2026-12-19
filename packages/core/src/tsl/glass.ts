@@ -1,5 +1,5 @@
 import {
-  Fn, dot, exp, float, log2, max, mix, normalize, pow, saturate, select, smoothstep, textureBicubicLevel, vec2, vec3,
+  Fn, dot, exp, float, length, log2, max, mix, normalize, pow, saturate, smoothstep, textureBicubicLevel, vec2, vec3,
   vec4,
 } from 'three/tsl';
 import type { Node, TextureNode } from 'three/webgpu';
@@ -23,6 +23,15 @@ export interface OpticsNodes {
   shadow: Node<'float'>;
 }
 
+/** How the glass answers the pointer. */
+export interface PointerNodes {
+  position: Node<'vec2'>;
+  /** Height of the swelling under the pointer, in CSS pixels. */
+  lift: Node<'float'>;
+  /** xy origin, z seconds since the press, w strength. */
+  ripple: Node<'vec4'>;
+}
+
 export interface GlassInput {
   /** Pixel position in CSS pixels, y down, origin at the stage's top left. */
   position: Node<'vec2'>;
@@ -35,10 +44,14 @@ export interface GlassInput {
   /** Unit vector pointing toward the light, in the plane of the glass. */
   light: Node<'vec2'>;
   optics: OpticsNodes;
+  pointer?: PointerNodes;
   /** Refraction samples across the spectrum. 3 is one per channel; 5 or more smooths the fringes. */
   spectrumTaps?: 1 | 3 | 5 | 7;
 }
 
+const LIFT_RADIUS = 74;
+const RIPPLE_SPEED = 460;
+const RIPPLE_WIDTH = 34;
 const LUMA = /*@__PURE__*/ vec3(0.2126, 0.7152, 0.0722);
 
 /** Red, green and blue response at a spectral position from -1 (red) to 1 (blue). */
@@ -65,8 +78,21 @@ export const glassColor = (input: GlassInput): Node<'vec4'> => {
 
     const dome = bezelProfile(distance, optics.bezel, optics.profile).toVar();
     const slope = dome.y.mul(optics.thickness).div(max(optics.bezel, float(1e-3)));
-    const normal = surfaceNormal(gradient, slope).toVar();
+    const incline = gradient.mul(slope).toVar();
     const height = dome.x.mul(optics.thickness).toVar();
+    if (input.pointer) {
+      const { position: at, lift, ripple } = input.pointer;
+      const away = position.sub(at);
+      const swell = exp(dot(away, away).div(-2 * LIFT_RADIUS ** 2)).mul(lift).mul(dome.x).toVar();
+      height.addAssign(swell);
+      incline.addAssign(away.mul(swell).div(LIFT_RADIUS ** 2));
+      const fromPress = position.sub(ripple.xy);
+      const reach = length(fromPress).toVar();
+      const phase = reach.sub(ripple.z.mul(RIPPLE_SPEED)).div(RIPPLE_WIDTH).toVar();
+      const ring = exp(phase.mul(phase).negate()).mul(phase).mul(exp(ripple.z.mul(-3.4))).mul(ripple.w).mul(dome.x);
+      incline.addAssign(fromPress.div(max(reach, float(1))).mul(ring));
+    }
+    const normal = surfaceNormal(incline).toVar();
 
     const refracted = vec3(0).toVar();
     const totals = [0, 0, 0];
@@ -75,7 +101,7 @@ export const glassColor = (input: GlassInput): Node<'vec4'> => {
       const weight: [number, number, number] = taps === 1 ? [1, 1, 1] : spectralWeight(s);
       weight.forEach((w, c) => { totals[c] = (totals[c] ?? 0) + w; });
       const p = position.add(refractOffset(normal, height, optics.ior.add(optics.dispersion.mul(s))));
-      const colour = select(optics.roughness.greaterThan(0.5), frosted(p), sharp(p));
+      const colour = mix(sharp(p), frosted(p), smoothstep(float(0.25), float(1.25), optics.roughness));
       refracted.addAssign(colour.mul(vec3(...weight)));
     }
     refracted.divAssign(vec3(totals[0] ?? 1, totals[1] ?? 1, totals[2] ?? 1));

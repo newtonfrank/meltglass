@@ -41,6 +41,8 @@ export interface GroupUniforms {
   radii: UniformArrayNode<'float'>;
   count: UniformNode<'int', number>;
   melt: UniformNode<'float', number>;
+  /** A round drop that follows the pointer and melts into the group. xy centre, z radius, 0 to disable. */
+  droplet?: Node<'vec3'>;
 }
 
 /** Smooth union of every shape in a merge group. Circles and pills are boxes with a full radius. */
@@ -53,6 +55,11 @@ export const groupField = (p: Node<'vec2'>, group: GroupUniforms): FieldNode =>
       const next = roundedBoxField(p.sub(box.xy), box.zw, group.radii.element(i));
       field.assign(smoothUnionField(field, next, group.melt));
     });
+    const { droplet } = group;
+    if (droplet) {
+      const drop = roundedBoxField(p.sub(droplet.xy), vec2(droplet.z), droplet.z);
+      field.assign(select(droplet.z.greaterThan(0.5), smoothUnionField(field, drop, group.melt), field));
+    }
     return field;
   })();
 
