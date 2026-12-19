@@ -127,8 +127,8 @@ Not in v1: Vue/Svelte adapters, WebXR, a three-free build, SVG displacement. The
 | Worker | Model | Work |
 |---|---|---|
 | Claude (me) | Opus 5.5 | Architecture, TSL optics, grid, HTML-in-Canvas adapter, all integration and final checks |
-| Codex | `gpt-6.2-sol` | CPU SDF maths, DOM tracker, tests |
-| Codex | `gpt-6-luna` | Package config, CI, fixtures |
+| Codex | `gpt-6.2-sol` | CPU SDF maths and DOM tracker (done; no further large tasks) |
+| Codex | `gpt-6-luna` | Small tasks only: package config, CI, fixtures |
 | agy | `gemini-helium-medium` | Examples, lab inspector |
 | agy | `gemini-helium-low` | Docs pages, props tables |
 | grok | `grok-4.7` | React adapter, adversarial review of code it did not write |
