@@ -68,7 +68,7 @@
 .player-transport { display: flex; justify-content: center; align-items: center; gap: 20px; }
 .player-transport .lucide { fill: currentColor; }
 .player-transport .play, .player-transport .play:hover { width: 56px; height: 56px; background: var(--on-glass); color: #fff; }
-.player-queue { position: absolute; left: 24px; right: 24px; bottom: 60px; padding: 10px; border-radius: 24px; translate: 0 calc(var(--out) * -186px); scale: calc(.8 + var(--out) * .2); }
+.player-queue { position: absolute; left: 24px; right: 24px; bottom: 60px; padding: 10px; border-radius: 24px; translate: 0 calc(var(--out) * -186px); scale: calc(.5 + var(--out) * .5); }
 .player-queue ol { display: grid; list-style: none; opacity: calc(var(--out) * 3 - 2); }
 .player-queue[inert] { visibility: var(--hidden, visible); }
 .player-queue button { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 0 12px 0 6px; border: 0; border-radius: 14px; background: none; text-align: left; font-size: .875rem; font-weight: 500; }
