@@ -10,9 +10,12 @@
   "scripts": {
     "build": "pnpm -r --filter './packages/*' build",
     "typecheck": "pnpm -r typecheck",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:site": "pnpm --filter playground build",
+    "test:e2e": "pnpm build:site && playwright test"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "1.66.1",
     "@types/node": "^22.20.8",
     "@types/three": "0.187.0",

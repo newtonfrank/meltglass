@@ -66,7 +66,7 @@ export interface SurfaceOptions {
   preset?: PresetName;
   optics?: Partial<GlassOptics>;
   shape?: Shape;
-  /** Surfaces with the same group name melt together. The earliest one added sets the optics. */
+  /** Surfaces with the same group name melt together. The first one in the document sets the optics. */
   group?: string;
   /** How far apart two surfaces in a group start to melt, in CSS pixels. */
   melt?: number;

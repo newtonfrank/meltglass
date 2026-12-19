@@ -114,6 +114,7 @@ export class LiquidGlassEngine {
   add(element: HTMLElement, options: SurfaceOptions = {}): GlassSurface {
     if (!this.isDisposed && !this.surfaces.has(element)) {
       this.surfaces.set(element, { id: this.nextId++, element, options: {}, restoreCss: undefined });
+      this.sortSurfaces();
       this.tracker.add(element);
     }
     this.change(element, options);
@@ -271,6 +272,14 @@ export class LiquidGlassEngine {
     surface.options = { ...surface.options, ...options };
     if (this.currentTier === 'css') this.paintCss(surface);
     else this.scheduler.invalidate();
+  }
+
+  /** Later elements paint over earlier ones, as in the page itself, whatever order they were added in. */
+  private sortSurfaces(): void {
+    const ordered = [...this.surfaces].sort(([a], [b]) =>
+      (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING ? 1 : -1));
+    this.surfaces.clear();
+    for (const [element, surface] of ordered) this.surfaces.set(element, surface);
   }
 
   private removeSurface(element: HTMLElement): void {

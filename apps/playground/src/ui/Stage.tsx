@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { LiquidGlassProvider, useGlassFrame, useLiquidGlass, type LiquidGlassProviderProps, type ReactBackdrop } from '@meltglass/react';
-import { Spring } from 'meltglass';
+import { Spring, detectTier, type Tier } from 'meltglass';
 import type { Artwork, ArtTone } from '../art/stress.js';
 import { useReducedMotion } from './motion.js';
 
@@ -26,10 +26,11 @@ export interface StageProps extends Pick<LiquidGlassProviderProps, 'tier' | 'qua
  * A glass stage that only holds a GPU while it is near the screen. Until then, and wherever there is
  * no GPU, it shows a still of the same artwork with CSS glass on top.
  */
-export function Stage({ tone = 'light', content, seed = 0, className = '', tier = 'auto', pressable = true, children, ...rest }: StageProps) {
+export function Stage({ tone = 'light', content, seed = 0, className = '', tier = 'auto', pressable = true, children, onTierChange, ...rest }: StageProps) {
   const frame = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
   const [art, setArt] = useState<Artwork | null>(null);
+  const [onGpu, setOnGpu] = useState(false);
 
   useEffect(() => {
     if (!frame.current) return;
@@ -38,30 +39,45 @@ export function Stage({ tone = 'light', content, seed = 0, className = '', tier 
     return () => observer.disconnect();
   }, []);
 
+  const report = useRef(onTierChange);
+  useEffect(() => { report.current = onTierChange; });
+
   const wantsArt = near && !content && tier !== 'css';
   useEffect(() => {
     if (!wantsArt) return;
     let current: Artwork | undefined;
     let cancelled = false;
-    void import('../art/stress.js').then(({ createArtwork }) => {
+    void (async () => {
+      // Ask for a GPU first, so visitors without one never download three.js.
+      if (tier === 'auto' && (await detectTier()) === 'css') {
+        if (!cancelled) report.current?.('css');
+        return;
+      }
+      const { createArtwork } = await import('../art/stress.js');
       if (cancelled) return;
       current = createArtwork(tone);
       setArt(current);
-    });
+    })();
     return () => {
       cancelled = true;
       setArt(null);
       current?.dispose();
     };
-  }, [wantsArt, tone]);
+  }, [wantsArt, tone, tier]);
 
   const still: ReactBackdrop = { type: 'image', src: `/poster-${tone}.webp` };
   const backdrop: ReactBackdrop = content ? { type: 'html', content } : (art?.backdrop ?? still);
   const ready = content ? near : !!art;
 
+  const announce = (next: Tier) => {
+    setOnGpu(next !== 'css');
+    // While the stage is parked off screen it runs on CSS, which is not worth reporting.
+    if (ready || tier === 'css') onTierChange?.(next);
+  };
+
   return (
-    <div ref={frame} className={`stage stage-${tone} ${className}`}>
-      <LiquidGlassProvider className="stage-fill" backdrop={backdrop} tier={ready ? tier : 'css'} {...rest}>
+    <div ref={frame} className={`stage stage-${tone} ${onGpu ? 'stage-live' : ''} ${className}`}>
+      <LiquidGlassProvider className="stage-fill" backdrop={backdrop} tier={ready ? tier : 'css'} onTierChange={announce} {...rest}>
         <ArtworkContext.Provider value={art}>
           {art && <ArtworkDriver art={art} seed={seed} pressable={pressable} />}
           {children}

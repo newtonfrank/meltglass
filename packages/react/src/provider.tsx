@@ -16,8 +16,9 @@ export interface LiquidGlassProviderProps extends Omit<ComponentPropsWithoutRef<
   onError?(error: Error): void;
 }
 
-const fill: CSSProperties = { position: 'absolute', inset: 0 };
-const fullSize: CSSProperties = { width: '100%', height: '100%' };
+// The wrapper stays behind, empty, once the engine takes the content, so it must not catch clicks itself.
+const fill: CSSProperties = { position: 'absolute', inset: 0, pointerEvents: 'none' };
+const fullSize: CSSProperties = { width: '100%', height: '100%', pointerEvents: 'auto' };
 
 /** Object literals change identity on every render, so backdrops are compared by value. */
 const sameBackdrop = (a: ReactBackdrop, b: ReactBackdrop): boolean => {

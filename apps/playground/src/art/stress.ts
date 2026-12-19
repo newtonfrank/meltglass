@@ -18,6 +18,7 @@ export function createArtwork(tone: ArtTone) {
   const seed = uniform(0);
   const blank = document.createElement('canvas');
   blank.width = blank.height = 1;
+  blank.getContext('2d');
   const lettering = new CanvasTexture(blank);
   lettering.minFilter = LinearFilter;
   lettering.generateMipmaps = false;
@@ -32,11 +33,11 @@ export function createArtwork(tone: ArtTone) {
       .add(sin(q.x.add(q.y).mul(1.9)).mul(0.45));
     const away = pixel.sub(load.xy);
     const press = exp(dot(away, away).div(-2 * 170 ** 2)).mul(load.z);
-    const retardance = field.mul(210).add(560).mul(strain.mul(0.9).add(1)).add(press.mul(1050)).max(0).toVar();
+    const retardance = field.mul(205).add(900).mul(strain.mul(0.9).add(1)).add(press.mul(1050)).max(0).toVar();
     const phase = vec3(Math.PI).mul(retardance).div(vec3(650, 550, 450));
     const contrast = exp(retardance.div(-4200)).mul(0.93);
     const fringe = sin(phase).pow2().mul(contrast);
-    const light = tone === 'light' ? fringe.oneMinus() : fringe.mul(0.82).add(vec3(0.006, 0.004, 0.02));
+    const light = tone === 'light' ? fringe.oneMinus() : fringe.mul(0.6).add(vec3(0.006, 0.004, 0.02));
     const ink = tone === 'light' ? vec3(0.0086, 0.006, 0.0437) : vec3(0.93, 0.95, 1);
     const letter = letteringNode.sample(vec2(pixel.x.div(size.x), pixel.y.div(size.y).oneMinus())).a;
     return vec4(mix(light, ink, letter), 1);

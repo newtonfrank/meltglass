@@ -26,6 +26,8 @@ const frames = (count: number) => new Promise<void>((resolve) => {
   step();
 });
 
-const lab = { LiquidGlassEngine, container, glass, start, frames, solid };
+const three = () => import('three/webgpu');
+
+const lab = { three, LiquidGlassEngine, container, glass, start, frames, solid };
 declare global { interface Window { lab: typeof lab } }
 window.lab = lab;

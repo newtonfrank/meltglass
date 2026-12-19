@@ -80,6 +80,43 @@ for (const tier of ['webgpu', 'webgl2'] as const) {
       await expect(page.locator('#field')).toHaveValue('hello');
     });
 
+    test('an interactive surface swells toward the pointer and settles back', async ({ page }) => {
+      await open(page);
+      await page.evaluate(async ([t, s]) => void (await window.lab.start({ tier: t }, { ...s, interactive: 1, group: 'a', droplet: 30 })), [tier, RED_GLASS] as const);
+      const outside = async () => isRed((await pixels(page, [[322, 160]]))[0]!);
+      expect(await outside()).toBe(false);
+      await page.mouse.move(318, 160);
+      await expect.poll(outside).toBe(true);
+      await page.mouse.move(700, 560);
+      await expect.poll(outside).toBe(false);
+    });
+
+    test('a still scene redraws only after invalidateBackdrop', async ({ page }) => {
+      await open(page);
+      await page.evaluate(async (t) => {
+        const { Color, OrthographicCamera, Scene } = await window.lab.three();
+        const scene = new Scene();
+        scene.background = new Color('#0000ff');
+        const { engine } = await window.lab.start({ tier: t, backdrop: { type: 'scene', scene, camera: new OrthographicCamera(), animated: false } });
+        Object.assign(window, { scene, engine, Color });
+      }, tier);
+      const bare = async () => (await pixels(page, [[700, 500]]))[0]!;
+      const isBlue = ([r = 0, , b = 0]: number[]) => b > 200 && r < 60;
+      expect(isBlue(await bare())).toBe(true);
+      await page.evaluate(async () => {
+        const w = window as unknown as { scene: { background: object }; Color: new (c: string) => object; engine: { invalidate(): void } };
+        w.scene.background = new w.Color('#ff0000');
+        w.engine.invalidate();
+        await window.lab.frames(10);
+      });
+      expect(isBlue(await bare())).toBe(true);
+      await page.evaluate(async () => {
+        (window as unknown as { engine: { invalidateBackdrop(): void } }).engine.invalidateBackdrop();
+        await window.lab.frames(10);
+      });
+      expect(isRed(await bare())).toBe(true);
+    });
+
     test('stops drawing when nothing changes', async ({ page }) => {
       await open(page);
       const draws = await page.evaluate(async (t) => {
