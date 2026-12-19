@@ -50,7 +50,29 @@ Tests: known distances; gradient vs central difference within 1e-4 away from cre
 ### 3. Spikes (Claude): TSL on both backends; HTML-in-Canvas on Chrome 159.
 ### 4. TSL field and optics (Claude) - `src/tsl`. GPU readback matches task 2 within 0.01 px on both backends.
 ### 5. Backdrop sources and blur pyramid (Claude) - `src/gpu`, `src/backdrop`.
-### 6. DOM tracker and scheduler (Codex gpt-6.2-sol) - `src/dom`. Reads before writes, stops when idle.
+### 6. DOM tracker and scheduler (Codex gpt-6.2-sol) - owns `packages/core/src/dom`, `packages/core/test/dom`
+```ts
+interface FrameClock { request(cb: (now: number) => void): number; cancel(id: number): void }
+class Scheduler {
+  constructor(options: { read(now: number): boolean; write(now: number): void; clock?: FrameClock });
+  invalidate(): void;                  // next frame always writes
+  setContinuous(on: boolean): void;    // write every frame (video, animated scene)
+  pause(reason: string): void;         // reasons stack; frames resume when none remain
+  resume(reason: string): void;        // resuming the last reason invalidates
+  dispose(): void;
+}
+interface TrackedRect { x: number; y: number; width: number; height: number; radius: number; visible: boolean }
+class SurfaceTracker {
+  constructor(container: HTMLElement, onInvalidate: () => void);
+  add(element: HTMLElement): void;
+  remove(element: HTMLElement): void;
+  get(element: HTMLElement): Readonly<TrackedRect> | undefined;  // relative to the container's border box
+  read(): boolean;                     // one measuring pass, true if any rect changed
+  markStyleDirty(element: HTMLElement): void;
+  dispose(): void;
+}
+```
+A frame runs `read` then, if it returned true or was invalidated or continuous, `write`. The loop stops after 10 consecutive unchanged frames. Rotated or skewed elements use their bounding box (documented limit).
 ### 7. Engine, tiers, presets, CSS fallback (Claude). Covers every Review Focus line with a test.
 ### 8. Checkpoint page (Claude): four presets, merging pills, tier switch.
 

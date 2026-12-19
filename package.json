@@ -16,6 +16,7 @@
     "@playwright/test": "1.66.1",
     "@types/node": "^22.20.8",
     "@types/three": "0.187.0",
+    "happy-dom": "^21.0.4",
     "three": "0.187.0",
     "tsup": "9.0.0",
     "typescript": "6.0.3",
