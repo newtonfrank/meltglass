@@ -72,7 +72,7 @@ export function MeltingGrid({ headline }: { headline: RefObject<HTMLElement | nu
       observer.disconnect();
       delete headline.current?.dataset.painted;
     };
-  }, [engine, field, art, headline]);
+  }, [engine, field, art, headline, onGpu]);
 
   useGlassFrame((dt) => {
     const m = motion.current;

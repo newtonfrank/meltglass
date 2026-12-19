@@ -57,9 +57,12 @@ function glUploader(gl: ElementGL): Uploader {
     const flip = gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL) as boolean;
     gl.bindTexture(gl.TEXTURE_2D, target);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    work();
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, flip);
-    gl.bindTexture(gl.TEXTURE_2D, bound);
+    try {
+      work();
+    } finally {
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, flip);
+      gl.bindTexture(gl.TEXTURE_2D, bound);
+    }
   };
   return {
     allocate(width, height) {
@@ -130,6 +133,11 @@ export function htmlSource(root: HTMLElement, { renderer, canvas, invalidate }: 
       root.removeAttribute('drawable');
       if (home) home.insertBefore(root, homeNext?.parentNode === home ? homeNext : null);
       else root.remove();
+      // The canvas outlives this source, so it goes back to being a picture that ignores the pointer.
+      host.removeAttribute('layoutsubtree');
+      host.removeAttribute('content');
+      host.style.pointerEvents = 'none';
+      host.setAttribute('aria-hidden', 'true');
       map.value.dispose();
       uploader.free();
     },

@@ -133,9 +133,11 @@ export class LiquidGlassEngine {
       const needsCss = backdrop.type === 'html' && !supportsHtmlBackdrop(this.currentTier);
       if (!this.stage || needsCss) return this.chooseTier();
       try {
-        await this.stage.setBackdrop(backdrop, () => this.scheduler.invalidate());
-        this.scheduler.setContinuous(this.stage.continuous);
+        const { stage } = this;
+        await stage.setBackdrop(backdrop, () => this.scheduler.invalidate());
+        if (!this.isDisposed) this.scheduler.setContinuous(stage.continuous);
       } catch (error) {
+        if (this.isDisposed) return;
         this.emit('error', toError(error));
         this.enterCss();
       }
@@ -210,7 +212,7 @@ export class LiquidGlassEngine {
     try {
       const { GpuStage } = await import('./gpu/stage.js');
       if (this.isDisposed) return;
-      stage = await GpuStage.create(this.options.container, tier, () => this.recover());
+      stage = await GpuStage.create(this.options.container, tier, () => this.recover(tier));
       if (this.isDisposed) return stage.dispose();
       this.stage = stage;
       await stage.setBackdrop(this.backdrop, () => this.scheduler.invalidate()).catch((error: unknown) => {
@@ -252,8 +254,7 @@ export class LiquidGlassEngine {
   }
 
   /** One rebuild on the same tier, because drivers reset. After that, step down. */
-  private recover(): void {
-    const tier = this.currentTier;
+  private recover(tier: Tier): void {
     this.lostCount++;
     this.scheduler.pause('switching');
     void this.enqueue(() => this.enterTier(this.lostCount > 1 ? nextTierDown(tier) : tier));

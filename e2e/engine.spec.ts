@@ -92,6 +92,78 @@ for (const tier of ['webgpu', 'webgl2'] as const) {
       await expect.poll(outside).toBe(false);
     });
 
+    test('disposing while a backdrop is loading stays quiet and leaves nothing behind', async ({ page }) => {
+      await open(page);
+      const left = await page.evaluate(async (t) => {
+        const { engine, errors } = await window.lab.start({ tier: t });
+        const warnings: unknown[] = [];
+        console.warn = console.error = (...args: unknown[]) => void warnings.push(args);
+        const swap = engine.setBackdrop({ type: 'image', src: window.lab.solid('#00ff00') });
+        await Promise.resolve();
+        engine.dispose();
+        await swap;
+        return { errors, warnings: warnings.length, tier: window.lab.container.dataset['meltglassTier'] ?? null, canvases: document.querySelectorAll('canvas').length };
+      }, tier);
+      expect(left).toEqual({ errors: [], warnings: 0, tier: null, canvases: 0 });
+    });
+
+    test('losing the GPU while a tier is still starting retries that tier', async ({ page }) => {
+      let release = () => {};
+      const held = new Promise<void>((done) => { release = done; });
+      await page.route('**/slow.svg', async (route) => {
+        await held;
+        await route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>' });
+      });
+      await open(page);
+      await page.evaluate(async (t) => {
+        Reflect.deleteProperty(HTMLCanvasElement.prototype, 'updateElementGeometry');
+        const { engine } = await window.lab.start({ tier: t, backdrop: { type: 'html', root: document.createElement('div') } });
+        if (engine.tier !== 'css') throw new Error('expected to start in css');
+        Object.assign(window, { engine, swap: engine.setBackdrop({ type: 'image', src: '/slow.svg' }) });
+        const inner = engine as unknown as { stage?: { renderer: { onDeviceLost(info: object): void } } };
+        while (!inner.stage) await window.lab.frames(1);
+        inner.stage.renderer.onDeviceLost({ api: t, message: 'test', reason: 'unknown' });
+      }, tier);
+      release();
+      const ended = await page.evaluate(async () => {
+        const w = window as unknown as { swap: Promise<void>; engine: { tier: string; work: Promise<void> } };
+        await w.swap;
+        await w.engine.work;
+        return w.engine.tier;
+      });
+      expect(ended).toBe(tier);
+    });
+
+    test('leaving an HTML backdrop gives the canvas back its passive state', async ({ page }) => {
+      await open(page);
+      const states = await page.evaluate(async (t) => {
+        const root = document.createElement('div');
+        const { engine } = await window.lab.start({ tier: t, backdrop: { type: 'html', root } });
+        const read = () => {
+          const canvas = document.querySelector('canvas')!;
+          return [canvas.getAttribute('aria-hidden'), canvas.style.pointerEvents, canvas.hasAttribute('layoutsubtree'), canvas.hasAttribute('content')];
+        };
+        const during = read();
+        await engine.setBackdrop({ type: 'image', src: window.lab.solid('#ffffff') });
+        return { during, after: read() };
+      }, tier);
+      expect(states).toEqual({ during: [null, 'auto', true, true], after: ['true', 'none', false, false] });
+    });
+
+    test('setting an HTML backdrop again keeps it live', async ({ page }) => {
+      await open(page);
+      await page.evaluate(async (t) => {
+        const root = document.createElement('div');
+        root.innerHTML = '<button id="again" style="margin-top:420px">go</button>';
+        root.querySelector('button')!.addEventListener('click', (e) => { (e.currentTarget as HTMLElement).dataset['hit'] = '1'; });
+        const { engine } = await window.lab.start({ tier: t, backdrop: { type: 'html', root } });
+        await engine.setBackdrop({ type: 'html', root });
+        await window.lab.frames(10);
+      }, tier);
+      await page.click('#again');
+      await expect(page.locator('canvas #again')).toHaveAttribute('data-hit', '1');
+    });
+
     test('lets the page sleep once still, and wakes for the pointer', async ({ page }) => {
       await countFrames(page);
       await open(page);

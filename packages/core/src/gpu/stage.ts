@@ -68,6 +68,8 @@ export class GpuStage {
 
   async setBackdrop(backdrop: Backdrop, invalidate: () => void): Promise<void> {
     const redraw = () => { this.sourceDirty = true; invalidate(); };
+    // An HTML source takes over the canvas itself, so the previous one has to let go first.
+    if (backdrop.type === 'html') this.releaseSource();
     const next = await this.createSource(backdrop, { renderer: this.renderer, canvas: this.canvas, invalidate: redraw });
     if (this.disposed) return next.dispose();
     this.releaseSource();

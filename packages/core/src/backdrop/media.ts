@@ -11,7 +11,7 @@ function coverSource(map: Texture, size: () => { width: number; height: number }
   const stage = uniform(new Vector2(1, 1));
   const fit = () => {
     const { width, height } = size();
-    if (!width || !height) return;
+    if (!width || !height || !stage.value.x || !stage.value.y) return;
     const ratio = stage.value.x / stage.value.y / (width / height);
     scale.value.set(Math.min(1, ratio), Math.min(1, 1 / ratio));
   };
