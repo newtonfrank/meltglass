@@ -1,0 +1,17 @@
+.glass-search {
+  --height: 0px; position: relative; width: min(480px, 100%); font-size: 1rem;
+  .search-field { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 22px; border-radius: 30px; }
+  .search-field svg { width: 20px; height: 20px; }
+  .search-field input { flex: 1; min-width: 0; height: 100%; padding: 0; font-size: 1.125rem; outline: none; }
+  .search-field input::placeholder { color: #fff; opacity: 1; }
+  .search-field:has(:focus-visible) { outline: 2px solid #fff; outline-offset: -2px; }
+  /* Closed, it sits inside the field. */
+  .search-results { position: absolute; inset: 0 8px auto; height: max(44px, var(--height)); border-radius: 26px; overflow: clip; translate: 0 min(72px, var(--height)); }
+  .search-results[inert] { visibility: hidden; }
+  .search-results ul { padding: 8px; }
+  .search-results li { display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 14px; border-radius: 18px; font-weight: 500; cursor: pointer; }
+  .search-results li span:last-child:not(:only-of-type) { margin-left: auto; font-size: .875rem; font-weight: 400; }
+  .search-results li[aria-selected='true'] { background: rgb(255 255 255 / .94); color: #16181b; text-shadow: none; }
+  .search-results p { margin: 0; padding: 20px 22px; line-height: 24px; }
+  .search-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

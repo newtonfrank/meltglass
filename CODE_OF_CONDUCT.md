@@ -17,6 +17,6 @@ This project is open to anyone who wants to learn, build, or report issues.
 
 ## Reporting
 
-If you see or experience behaviour that breaks this code of conduct, contact the repository maintainers through `https://github.com/meltglass/meltglass`.
+If you see or experience behaviour that breaks this code of conduct, contact the repository maintainers through `https://github.com/newtonfrank/meltglass`.
 
 Maintainers will review reports and take appropriate action, which may include warning the person or removing them from the project spaces.

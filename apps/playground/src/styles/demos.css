@@ -1,0 +1,22 @@
+/* Every demo puts its component in the middle of a photo. */
+.demo, .demo-paper, .hero { container-type: inline-size; }
+.demo > .stage-fill { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 20px; }
+/* Lets a row of icons that has swelled past its column stay centred instead of growing to one side. */
+.demo > .stage-fill > .glass-dock { justify-self: center; }
+@container (width < 480px) { .demo > .stage-fill { padding-inline: 12px; } }
+.demo-low > .stage-fill { align-items: end; padding-bottom: 40px; }
+.demo-top > .stage-fill { align-items: start; padding-top: 48px; }
+.demo-menu > .stage-fill { align-items: start; padding-top: 72px; }
+.demo-corner > .stage-fill { place-items: end; padding: 28px; }
+/* The queue opens upward on narrow stages, so the player sits low to leave it room. */
+@container (width < 760px) { .demo-player .glass-player { align-self: end; } }
+.controls-panel { display: grid; gap: 18px; width: min(340px, 100%); padding: 24px; border-radius: 28px; }
+
+.demo-paper { border: 1px solid var(--line); background: #fff; }
+.specimen { color-scheme: light; display: grid; align-content: center; gap: 20px; width: 100%; height: 100%; padding: clamp(24px, 7cqw, 80px); background: #fff; color: var(--on-light); }
+.specimen h2 { max-width: 9em; font-size: clamp(2.25rem, 9cqw, 5.25rem); line-height: 1; letter-spacing: -.035em; }
+.specimen p { max-width: 44ch; font-size: 1.125rem; }
+.specimen div { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; }
+.specimen button, .specimen input { min-height: 44px; padding: 0 16px; border: 1px solid #868c95; border-radius: 10px; background: #fff; color: inherit; }
+.specimen button { border-color: transparent; background: var(--on-light); color: #fff; font-weight: 500; }
+.specimen label { display: grid; gap: 4px; font-size: .9375rem; font-weight: 500; }

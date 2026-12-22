@@ -1,0 +1,14 @@
+/* --apart runs from a closed pile to a list; --place is each card's position in it. */
+.glass-notices {
+  --apart: 0; position: relative; width: min(340px, 100%);
+  .notice { --row: var(--place, var(--at, 0)); position: absolute; inset: 0 0 auto; height: 76px; border-radius: 22px; translate: 0 calc(var(--row) * (9px + var(--apart) * 79px)); scale: calc(1 - var(--row) * .06 * (1 - var(--apart))) 1; }
+  .notice-body { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 12px; height: 100%; padding: 0 8px 0 16px; }
+  .notice[inert] .notice-body { opacity: calc(var(--apart) * 2 - 1); }
+  .notice img { border-radius: 10px; }
+  .notice strong, .notice span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .notice strong { font-weight: 600; }
+  .notice button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+  .notice button:hover { background: rgb(255 255 255 / .16); }
+  .notices-toggle { position: absolute; top: 0; left: 50%; min-height: 44px; padding: 0 18px; border-radius: 22px; font-weight: 500; white-space: nowrap; translate: -50% calc(max(var(--rows) - 1, 0) * (9px + var(--apart) * 79px) + min(var(--rows), 1) * 100px); }
+  .notices-status { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}

@@ -1,0 +1,9 @@
+.glass-dock {
+  display: flex; justify-content: center; align-items: end; gap: 8px; height: 96px;
+  button { --size: clamp(44px, 13cqw, 60px); --now: calc(var(--size) * (1 + (var(--grow, 1) - 1) * var(--swell, 1))); position: relative; display: grid; place-items: center; width: var(--now); height: var(--now); border-radius: 50%; }
+  svg { width: 38%; height: 38%; }
+  [aria-current] svg { stroke-width: 2.5; }
+  [aria-current]::after { content: ''; position: absolute; bottom: 11%; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+}
+/* A phone has no room for six icons at full swell. */
+@media (max-width: 500px) { .glass-dock { --swell: .35; gap: 5px; } }

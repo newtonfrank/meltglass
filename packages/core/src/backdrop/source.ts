@@ -9,7 +9,7 @@ export interface SourceContext {
 
 /** Something the glass can bend. Either draws itself or supplies a colour per stage pixel. */
 export interface BackdropSource {
-  /** True when every frame may differ, as with video. */
+  /** True while every frame may differ, as with a playing video. Read again after each draw. */
   readonly continuous: boolean;
   /** Linear colour at a position in CSS pixels. Absent when the source renders itself. */
   color?(position: Node<'vec2'>): Node<'vec3'>;

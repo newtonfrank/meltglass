@@ -28,8 +28,15 @@ Pictures were resized, converted to WebP and stripped of metadata.
 | `table.webp` | [Table Mountain (Unsplash)](https://commons.wikimedia.org/wiki/File:Table_Mountain_(Unsplash).jpg) | Bruno Wolff | CC0 1.0 |
 | `marmolada.webp` | [Marmolada, Italy](https://commons.wikimedia.org/wiki/File:Marmolada,_Italy.jpg) | Marco Bonomo | CC0 1.0 |
 
+## Video
+
+| File | Source | Author | Licence |
+|---|---|---|---|
+| `video/falls.mp4`, `video/falls.webp` | [Como Falls in Hokah, Minnesota](https://commons.wikimedia.org/wiki/File:Como_Falls_in_Hokah,_Minnesota.webm), first 10 seconds, resized | Wikideas1 | CC0 1.0 |
+
 ## Fonts and icons
 
-- [Inter](https://github.com/rsms/inter), SIL Open Font License 1.1
+- [Schibsted Grotesk](https://github.com/schibsted/schibsted-grotesk), SIL Open Font License 1.1
 - [Geist Mono](https://github.com/vercel/geist-font), SIL Open Font License 1.1
 - [Lucide](https://lucide.dev), ISC
+- [Motion](https://motion.dev), MIT

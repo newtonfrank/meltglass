@@ -8,7 +8,7 @@ Security fixes are provided for the latest minor release line of `meltglass` and
 
 Do not open a public issue for a security vulnerability.
 
-Use GitHub private vulnerability reporting on `https://github.com/meltglass/meltglass` (Security tab, then "Report a vulnerability").
+Use GitHub private vulnerability reporting on `https://github.com/newtonfrank/meltglass` (Security tab, then "Report a vulnerability").
 
 Include:
 

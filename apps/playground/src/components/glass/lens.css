@@ -1,0 +1,4 @@
+.glass-lens { position: absolute; inset: 14% auto auto 46%; width: clamp(170px, 32cqw, 300px); height: clamp(120px, 19cqw, 180px); border-radius: 999px; pointer-events: none; }
+.lens-handle { position: absolute; inset: 12px 12px auto auto; padding: 8px 14px; border: 0; border-radius: 8px; background: #16181b; color: #fff; font: inherit; font-size: .875rem; opacity: 0; pointer-events: none; }
+.lens-handle:focus-visible { opacity: 1; outline: 2px solid #16181b; outline-offset: 2px; }
+.lens-note { position: absolute; inset: auto 16px 16px; width: fit-content; margin: 0; padding: 8px 14px; border-radius: 8px; background: #16181b; color: #fff; font-size: .875rem; }

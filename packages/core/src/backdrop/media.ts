@@ -1,9 +1,9 @@
 import { CanvasTexture, LinearFilter, SRGBColorSpace, TextureLoader, Vector2, VideoTexture } from 'three/webgpu';
 import type { Texture } from 'three/webgpu';
 import { texture as textureNode, uniform, vec2 } from 'three/tsl';
-import type { BackdropSource } from './source.js';
+import type { BackdropSource, SourceContext } from './source.js';
 
-function coverSource(map: Texture, size: () => { width: number; height: number }, continuous: boolean, onDispose?: () => void): BackdropSource {
+function coverSource(map: Texture, size: () => { width: number; height: number }, continuous: boolean, onDispose?: () => void): BackdropSource & { fit(): void } {
   map.colorSpace = SRGBColorSpace;
   map.generateMipmaps = false;
   map.minFilter = LinearFilter;
@@ -17,6 +17,7 @@ function coverSource(map: Texture, size: () => { width: number; height: number }
   };
   return {
     continuous,
+    fit,
     color(position) {
       const centred = position.div(stage).sub(0.5).mul(scale).add(0.5);
       return textureNode(map, vec2(centred.x, centred.y.oneMinus())).rgb;
@@ -53,8 +54,52 @@ function hide(element: HTMLElement): () => void {
   return () => { element.style.opacity = previous; };
 }
 
-export const videoSource = (element: HTMLVideoElement): BackdropSource =>
-  coverSource(new VideoTexture(element), () => ({ width: element.videoWidth, height: element.videoHeight }), true, hide(element));
+const VIDEO_EVENTS = ['playing', 'pause', 'ended', 'loadeddata', 'resize', 'seeked', 'emptied'] as const;
+
+/** Chrome can report a video as ready before it has a picture to give, so ask for one. */
+function hasPicture(element: HTMLVideoElement): boolean {
+  if (element.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return false;
+  if (typeof VideoFrame === 'undefined') return true;
+  try {
+    new VideoFrame(element).close();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Draws every frame while the video plays. At rest it draws once for each new picture, such as after a seek. */
+export function videoSource(element: HTMLVideoElement, { invalidate }: SourceContext): BackdropSource {
+  const show = hide(element);
+  const map = new VideoTexture(element);
+  const source = coverSource(map, () => ({ width: element.videoWidth, height: element.videoHeight }), false);
+  const refresh = () => {
+    // The clip's size may arrive, or change, long after the stage was measured.
+    source.fit();
+    // three uploads a picture only when the browser presents a new one, which a paused video never does.
+    if (hasPicture(element)) map.needsUpdate = true;
+    invalidate();
+  };
+  refresh();
+  for (const event of VIDEO_EVENTS) element.addEventListener(event, refresh);
+  // A seek can finish before its picture is ready, so the picture itself also asks for a frame.
+  let request = 0;
+  const watch = () => {
+    invalidate();
+    request = element.requestVideoFrameCallback(watch);
+  };
+  if ('requestVideoFrameCallback' in element) request = element.requestVideoFrameCallback(watch);
+  return {
+    ...source,
+    get continuous() { return !element.paused && !element.ended; },
+    dispose() {
+      for (const event of VIDEO_EVENTS) element.removeEventListener(event, refresh);
+      if (request) element.cancelVideoFrameCallback(request);
+      source.dispose();
+      show();
+    },
+  };
+}
 
 export function canvasSource(element: HTMLCanvasElement): BackdropSource {
   const map = new CanvasTexture(element);

@@ -201,6 +201,39 @@ for (const tier of ['webgpu', 'webgl2'] as const) {
       expect(isRed(await bare())).toBe(true);
     });
 
+    test('a video backdrop draws while it plays, sleeps when paused, and shows where it was moved to', async ({ page }) => {
+      await page.route('**/clip.mp4', (route) => route.fulfill({ contentType: 'video/mp4', path: 'apps/playground/public/video/falls.mp4' }));
+      await countFrames(page);
+      await open(page);
+      await page.evaluate(async (t) => {
+        const element = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true });
+        const { engine } = await window.lab.start({ tier: t, backdrop: { type: 'video', element } });
+        const { stage } = engine as unknown as { stage: { continuous: boolean } };
+        // The size of the clip is only known after the engine has started.
+        // A blob, because a mocked response cannot answer the range requests that seeking needs.
+        element.src = URL.createObjectURL(await (await fetch('/clip.mp4')).blob());
+        await new Promise((done) => element.addEventListener('loadeddata', done, { once: true }));
+        Object.assign(window, { element, engine, stage });
+      }, tier);
+      type Held = { element: HTMLVideoElement; stage: { continuous: boolean }; engine: { setBackdrop(b: object): Promise<void> } };
+      const shot = async () => (await page.screenshot({ scale: 'css' })).toString('base64');
+      await expectAsleep(page);
+      const late = await shot();
+      await page.evaluate(() => { const w = window as unknown as Held; return w.engine.setBackdrop({ type: 'video', element: w.element }); });
+      await expectAsleep(page);
+      expect(late === await shot(), 'the picture is cropped the same however late its size arrives').toBe(true);
+
+      await page.evaluate(() => (window as unknown as Held).element.play());
+      await expect.poll(() => page.evaluate(() => (window as unknown as Held).stage.continuous)).toBe(true);
+      await page.evaluate(() => (window as unknown as Held).element.pause());
+      await expectAsleep(page);
+
+      const paused = await shot();
+      await page.evaluate(() => { const { element } = window as unknown as Held; element.currentTime = (element.currentTime + 4) % 9; });
+      await expect.poll(async () => await shot() === paused).toBe(false);
+      await expectAsleep(page);
+    });
+
     test('stops drawing when nothing changes', async ({ page }) => {
       await open(page);
       const draws = await page.evaluate(async (t) => {

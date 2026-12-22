@@ -1,0 +1,14 @@
+.glass-centre {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: min(340px, 100%);
+  .centre-tile { display: flex; align-items: center; gap: 11px; height: 64px; padding: 0 14px 0 11px; border-radius: 30px; text-align: left; line-height: 1.25; }
+  .centre-tile span > span, .centre-tile strong { display: block; }
+  .centre-tile strong { font-weight: 600; }
+  .centre-tile span > span { font-size: .8125rem; }
+  .centre-icon { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: rgb(255 255 255 / .18); transition: background-color .15s; }
+  [aria-pressed='true'] .centre-icon { background: #1a6fe0; }
+  .centre-row { grid-column: 1 / -1; display: flex; justify-content: space-between; }
+  .centre-round { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; }
+  .centre-round svg { width: 22px; height: 22px; }
+  .centre-round[aria-pressed='true'] { background: rgb(255 255 255 / .94); color: #16181b; text-shadow: none; }
+  .centre-levels { grid-column: 1 / -1; display: grid; gap: 14px; padding: 18px 20px; border-radius: 28px; }
+}

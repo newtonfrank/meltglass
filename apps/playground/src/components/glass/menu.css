@@ -1,0 +1,9 @@
+.glass-menu {
+  --out: 0; position: relative; width: 232px;
+  .menu-trigger { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 8px; width: max-content; height: 52px; margin-inline: auto; padding: 0 18px 0 22px; border-radius: 26px; font-size: 1rem; font-weight: 600; }
+  .menu-trigger svg { rotate: calc(var(--out) * 180deg); }
+  .menu-list { position: absolute; inset: 68px 0 auto; display: grid; padding: 8px; border-radius: 24px; transform-origin: top; translate: 0 calc((1 - var(--out)) * -62px); scale: calc(.4 + var(--out) * .6) calc(.16 + var(--out) * .84); }
+  .menu-list button { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 14px; border-radius: 16px; font-weight: 500; text-align: left; opacity: calc(var(--out) * 3 - 2); }
+  .menu-list button:focus { background: rgb(255 255 255 / .94); color: #16181b; text-shadow: none; outline: none; }
+  .menu-list button:focus-visible { outline: 2px solid #fff; }
+}

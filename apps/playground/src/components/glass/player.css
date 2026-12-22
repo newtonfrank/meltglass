@@ -1,0 +1,30 @@
+.glass-player {
+  --out: 0; position: relative; width: min(380px, 100%);
+  .player-card { position: relative; z-index: 1; display: grid; gap: 14px; padding: 22px; border-radius: 28px; }
+  .player-now { display: flex; align-items: center; gap: 14px; }
+  .player-now img { border-radius: 12px; }
+  .player-now div { flex: 1; min-width: 0; display: grid; }
+  .player-now strong { font-size: 1.0625rem; font-weight: 600; letter-spacing: -.01em; }
+  .player-now button, .player-transport button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+  .player-now button:hover, .player-transport button:hover { background: rgb(255 255 255 / .16); }
+  .player-now button[aria-expanded='true'] { background: rgb(255 255 255 / .94); color: #16181b; }
+  .player-scrub { display: grid; grid-template-columns: 1fr auto; font-size: .8125rem; font-weight: 500; }
+  .player-scrub input { grid-column: 1 / -1; }
+  .player-transport { display: flex; justify-content: center; align-items: center; gap: 20px; }
+  .player-transport svg { fill: currentColor; }
+  .player-transport .player-play, .player-transport .player-play:hover { width: 56px; height: 56px; background: #fff; color: #16181b; }
+  /* Closed, the queue hides behind the card; the melt keeps the two joined as it leaves. */
+  .player-queue { position: absolute; inset: auto 12px 8px; padding: 10px; border-radius: 24px; translate: 0 calc(var(--out) * -248px); scale: calc(.5 + var(--out) * .5); }
+  .player-queue ol { display: grid; opacity: calc(var(--out) * 3 - 2); }
+  .player-queue button { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 0 12px 0 6px; border-radius: 14px; text-align: left; font-weight: 500; }
+  .player-queue button:hover { background: rgb(0 0 0 / .14); }
+  .player-queue button[aria-current] { background: rgb(0 0 0 / .28); }
+  .player-queue img { border-radius: 8px; }
+  .player-queue button span:last-child { font-weight: 400; }
+}
+/* Beside the card when its container has room, above it when not. */
+@container (width >= 760px) {
+  .glass-player[data-queue='true'] { translate: calc(var(--out) * -158px) 0; }
+  .glass-player .player-queue { inset: 0 40px; padding: 12px; translate: calc(var(--out) * 356px) 0; }
+  .glass-player .player-queue ol { height: 100%; align-content: space-between; }
+}

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { lowContrast } from './contrast.js';
 
 test.use({ baseURL: 'http://localhost:5198', viewport: { width: 1280, height: 800 } });
 
@@ -6,7 +7,7 @@ const withoutWebGPU = (page: Page) => page.addInitScript(() => Object.defineProp
 const wall = (page: Page) => page.getByRole('group', { name: /Photo wall/ });
 
 async function picture(page: Page): Promise<string> {
-  return (await page.locator('.hero-stage').screenshot({ scale: 'css' })).toString('base64');
+  return (await page.locator('.wall-stage').screenshot({ scale: 'css' })).toString('base64');
 }
 /** Waits until two captures in a row are the same, and returns the last. */
 async function atRest(page: Page): Promise<string> {
@@ -20,8 +21,132 @@ async function atRest(page: Page): Promise<string> {
   return last;
 }
 const gap = (page: Page) => page.evaluate(() => {
-  const [main, close] = ['.hero-bar-main', '.hero-close'].map((name) => document.querySelector(name)!.getBoundingClientRect());
+  const [main, close] = ['.wall-bar-main', '.wall-close'].map((name) => document.querySelector(name)!.getBoundingClientRect());
   return close!.left - main!.right;
+});
+
+const headline = (page: Page) => page.getByRole('heading', { level: 1 });
+const ending = (page: Page) => page.locator('.opening-ending');
+const endsWith = (page: Page, words: string) => expect(page.getByRole('heading', { level: 1, name: `Liquid glass that bends ${words}`, exact: true })).toBeVisible();
+const letters = async (page: Page) => (await headline(page).screenshot({ scale: 'css' })).toString('base64');
+/** Leaves out the glass, whose glint stays turned towards the last place the cursor was. */
+const plainLetters = async (page: Page) => (await page.locator('.opening-lead').screenshot({ scale: 'css' })).toString('base64');
+const lakeAt = (page: Page) => page.locator('.opening-art img').first().evaluate((node) => getComputedStyle(node).translate);
+const opened = async (page: Page) => {
+  await page.goto('/');
+  await expect(headline(page)).toHaveAttribute('data-drawn', '', { timeout: 20_000 });
+};
+/** Waits for the words and the drop to finish their first run. */
+const playedOnce = async (page: Page) => {
+  await expect(ending(page).locator('.ending-in')).toHaveText('colour', { timeout: 15_000 });
+  await expect(ending(page).locator('.ending-in')).toHaveText('what’s behind it', { timeout: 15_000 });
+};
+
+for (const width of [1280, 390]) {
+  test(`the headline shows every ending once at ${width} px, then rests as it began`, async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width, height: 844 });
+    // With reduced motion nothing crosses the words, which gives the picture to compare with.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await opened(page);
+    await page.waitForLoadState('networkidle');
+    const plain = await letters(page);
+    await page.emulateMedia({ reducedMotion: null });
+    await opened(page);
+    await playedOnce(page);
+    await endsWith(page, 'what’s behind it');
+    await expect.poll(() => letters(page), { timeout: 15_000, intervals: [300] }).toBe(plain);
+  });
+}
+
+test('the cursor bends the headline and the grid, and the photos drift with it', async ({ page }) => {
+  test.setTimeout(60_000);
+  await opened(page);
+  await playedOnce(page);
+  let before = '';
+  await expect.poll(async () => { const now = await plainLetters(page), same = now === before; before = now; return same; }, { timeout: 15_000, intervals: [200] }).toBe(true);
+  const resting = await lakeAt(page);
+  const { x, y, width, height } = (await page.locator('.opening-lead').boundingBox())!;
+  await page.mouse.move(x + width * 0.3, y + height * 0.3, { steps: 4 });
+  await expect.poll(() => plainLetters(page)).not.toBe(before);
+  await expect.poll(() => lakeAt(page)).not.toBe(resting);
+  await page.mouse.move(2, 2);
+  await expect.poll(() => plainLetters(page), { timeout: 15_000 }).toBe(before);
+});
+
+test('hover, keys and a tap each change the end of the headline, and the glass fits the words', async ({ page, browser }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await opened(page);
+  const wide = (await ending(page).boundingBox())!.width;
+  await ending(page).hover();
+  await endsWith(page, 'light');
+  await expect.poll(async () => (await ending(page).boundingBox())!.width).toBeLessThan(wide * 0.6);
+  await ending(page).press('Enter');
+  await endsWith(page, 'straight lines');
+
+  const phone = await browser.newContext({ baseURL: 'http://localhost:5198', viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' });
+  const small = await phone.newPage();
+  await opened(small);
+  // One tap is one step, even though it also counts as a pointer arriving.
+  await ending(small).tap();
+  await endsWith(small, 'light');
+  await phone.close();
+});
+
+for (const { width, scheme } of [{ width: 1280, scheme: 'light' }, { width: 390, scheme: 'light' }, { width: 320, scheme: 'dark' }] as const) {
+  test(`every ending is readable on its glass at ${width} px, ${scheme}`, async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: scheme });
+    await opened(page);
+    await page.waitForLoadState('networkidle');
+    const low: string[] = [];
+    for (const words of ['what’s behind it', 'light', 'straight lines', 'colour']) {
+      await endsWith(page, words);
+      low.push(...await lowContrast(page, '.opening-ending', `${width} ${words}`));
+      await ending(page).press('Enter');
+    }
+    expect(low).toEqual([]);
+  });
+}
+
+test('without a GPU the headline still has its picture, and its words still change', async ({ page }) => {
+  await withoutWebGPU(page);
+  await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+  await page.goto('/');
+  await endsWith(page, 'what’s behind it');
+  await expect(ending(page).locator('img')).toBeVisible();
+  await ending(page).press('Enter');
+  await endsWith(page, 'light');
+  await expect(headline(page)).not.toHaveAttribute('data-drawn');
+});
+
+test('reduced motion keeps the opening still', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await opened(page);
+  await page.waitForLoadState('networkidle');
+  const before = await letters(page), resting = await lakeAt(page);
+  await page.mouse.move(400, 250, { steps: 4 });
+  await page.evaluate(() => new Promise((done) => { let n = 30; const step = () => (n-- ? requestAnimationFrame(step) : done(null)); step(); }));
+  expect(await letters(page)).toBe(before);
+  expect(await lakeAt(page)).toBe(resting);
+});
+
+test('the picture behind the components can be swapped, and moving water stops when it is put away', async ({ page }) => {
+  await page.goto('/');
+  const hero = page.locator('.hero');
+  await hero.scrollIntoViewIfNeeded();
+  await expect(page.locator('.hero.stage-live canvas')).toBeVisible({ timeout: 20_000 });
+  const shot = async () => (await hero.screenshot({ scale: 'css' })).toString('base64');
+  await hero.getByRole('radio', { name: 'Waterfall' }).check();
+  const clip = hero.locator('video');
+  await expect.poll(() => clip.evaluate((node: HTMLVideoElement) => node.currentTime)).toBeGreaterThan(0);
+  const first = await shot();
+  await expect.poll(shot).not.toBe(first);
+  await hero.getByRole('radio', { name: 'Facade' }).check();
+  await expect.poll(() => clip.evaluate((node: HTMLVideoElement) => node.paused)).toBe(true);
+  let last = '';
+  await expect.poll(async () => { const now = await shot(), same = now === last; last = now; return same; }, { timeout: 15_000, intervals: [200] }).toBe(true);
 });
 
 for (const tier of ['webgpu', 'webgl2'] as const) {
@@ -29,7 +154,8 @@ for (const tier of ['webgpu', 'webgl2'] as const) {
     test.beforeEach(async ({ page }) => {
       if (tier === 'webgl2') await withoutWebGPU(page);
       await page.goto('/');
-      await expect(page.locator(`.hero-stage.stage-live canvas[data-meltglass=${tier}]`)).toBeVisible({ timeout: 20_000 });
+      await page.locator('.wall-stage').scrollIntoViewIfNeeded();
+      await expect(page.locator(`.wall-stage.stage-live canvas[data-meltglass=${tier}]`)).toBeVisible({ timeout: 20_000 });
     });
 
     test('the wall moves by drag, throw and arrow keys, then comes to rest', async ({ page }) => {
@@ -56,20 +182,35 @@ for (const tier of ['webgpu', 'webgl2'] as const) {
       const close = page.getByRole('button', { name: 'Close photo' });
       await expect(close).toBeFocused();
       await expect.poll(() => gap(page)).toBeGreaterThan(12);
-      await expect(page.locator('.hero-stage [role=status]')).toContainText('photo by');
+      await expect(page.locator('.wall-stage [role=status]')).toContainText('photo by');
       await page.keyboard.press('Escape');
       await expect.poll(() => gap(page)).toBeLessThan(0);
       await expect(wall(page)).toBeFocused();
       await expect(close).toBeHidden();
     });
+
+    test('a photo opened again straight away keeps its full size', async ({ page }) => {
+      await atRest(page);
+      await wall(page).focus();
+      await page.keyboard.press('Enter');
+      // A small picture stretched over the stage has far less detail, which makes a much smaller file.
+      await page.waitForLoadState('networkidle');
+      const sharp = (await atRest(page)).length;
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Enter');
+      // The full-size picture used to be dropped 900 ms after closing, even when it was open again.
+      await page.waitForTimeout(1200);
+      expect((await atRest(page)).length / sharp).toBeGreaterThan(0.97);
+    });
   });
 }
 
 test('labels on the glass stay readable wherever the wall goes', async ({ page }) => {
+  test.setTimeout(120_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await expect(page.locator('.hero-stage.stage-live canvas')).toBeVisible({ timeout: 20_000 });
-  await page.addStyleTag({ content: '.hero-tools span, .hero-tools svg { color: transparent !important; }' });
+  await page.locator('.wall-stage').scrollIntoViewIfNeeded();
+  await expect(page.locator('.wall-stage.stage-live canvas')).toBeVisible({ timeout: 20_000 });
   const low: string[] = [];
   for (const material of ['Clear', 'Frosted', 'Prism', 'Mercury']) {
     await page.getByRole('radio', { name: material }).check();
@@ -77,23 +218,7 @@ test('labels on the glass stay readable wherever the wall goes', async ({ page }
     for (let step = 0; step < 8; step++) {
       await page.keyboard.press(step % 2 ? 'ArrowRight' : 'ArrowDown');
       await atRest(page);
-      const shot = await page.locator('.segments').screenshot({ scale: 'css' });
-      const contrast = await page.evaluate(async (data) => {
-        const image = new Image();
-        image.src = `data:image/png;base64,${data}`;
-        await image.decode();
-        const canvas = new OffscreenCanvas(image.width, image.height), context = canvas.getContext('2d')!;
-        context.drawImage(image, 0, 0);
-        // The middle band is where the letters are.
-        const { data: pixels } = context.getImageData(14, 14, image.width - 28, image.height - 28);
-        const linear = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
-        const luminance: number[] = [];
-        for (let i = 0; i < pixels.length; i += 4) luminance.push(0.2126 * linear(pixels[i]!) + 0.7152 * linear(pixels[i + 1]!) + 0.0722 * linear(pixels[i + 2]!));
-        luminance.sort((a, b) => a - b);
-        const ink = 0.2126 * linear(0x16) + 0.7152 * linear(0x18) + 0.0722 * linear(0x1b);
-        return (luminance[Math.floor(luminance.length * 0.01)]! + 0.05) / (ink + 0.05);
-      }, shot.toString('base64'));
-      if (contrast < 4.5) low.push(`${material}, stop ${step}: ${contrast.toFixed(2)}`);
+      low.push(...await lowContrast(page, '.wall-tools', `${material}, stop ${step}`));
     }
   }
   expect(low).toEqual([]);
@@ -105,13 +230,25 @@ test('without a GPU the wall is plain HTML that still drags and opens, and three
   await withoutWebGPU(page);
   await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
   await page.goto('/');
+  await page.locator('.wall-stage').scrollIntoViewIfNeeded();
   await expect(page.getByText('Drawn with CSS')).toBeVisible();
+  await expect(headline(page)).not.toHaveAttribute('data-drawn');
   const first = page.locator('.wall-plain img').first();
   await expect(first).toBeVisible();
-  const start = await atRest(page);
+  // Stopping between two pixels makes screenshots shimmer here, so this follows the wall's own position.
+  const stopped = async () => {
+    let last = NaN;
+    await expect.poll(async () => {
+      const now = await page.locator('.wall-plain > div').evaluate((node) => Number((node as HTMLElement).style.getPropertyValue('--y'))), same = now === last;
+      last = now;
+      return same;
+    }, { intervals: [200] }).toBe(true);
+    return last;
+  };
+  const start = await stopped();
   await wall(page).focus();
   await page.keyboard.press('ArrowDown');
-  expect(await atRest(page)).not.toBe(start);
+  expect(Math.abs(await stopped() - start)).toBeGreaterThan(0.1);
   await page.keyboard.press('Enter');
   await expect(page.locator('.wall-open')).toBeVisible();
   await page.keyboard.press('Escape');

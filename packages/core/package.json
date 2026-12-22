@@ -58,10 +58,10 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/meltglass/meltglass.git",
+    "url": "git+https://github.com/newtonfrank/meltglass.git",
     "directory": "packages/core"
   },
-  "bugs": "https://github.com/meltglass/meltglass/issues",
+  "bugs": "https://github.com/newtonfrank/meltglass/issues",
   "publishConfig": {
     "access": "public"
   }

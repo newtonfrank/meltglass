@@ -14,9 +14,13 @@
       ],
       "@meltglass/react": [
         "../../packages/react/src/index.ts"
+      ],
+      "@/*": [
+        "./src/*"
       ]
     },
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "allowImportingTsExtensions": true
   },
   "include": [
     "src",

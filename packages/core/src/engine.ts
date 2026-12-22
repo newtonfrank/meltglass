@@ -317,6 +317,7 @@ export class LiquidGlassEngine {
       const level = this.governor.level(globalThis.devicePixelRatio || 1);
       stage.resize(width, height, level.pixelRatio, level.quality);
       stage.render(this.collectGroups());
+      this.scheduler.setContinuous(stage.continuous);
     } catch (error) {
       this.emit('error', toError(error));
       void this.enqueue(() => this.enterCss());
@@ -466,8 +467,9 @@ export class LiquidGlassEngine {
     listen(document, 'visibilitychange', syncVisibility);
     syncVisibility();
     if (typeof IntersectionObserver === 'function') {
-      const observer = new IntersectionObserver(([entry]) => {
-        if (entry?.isIntersecting) this.scheduler.resume('offscreen');
+      // Jumping down a page can report "away" and "back" together, oldest first, so only the newest counts.
+      const observer = new IntersectionObserver((entries) => {
+        if (entries.at(-1)?.isIntersecting) this.scheduler.resume('offscreen');
         else this.scheduler.pause('offscreen');
       });
       observer.observe(container);

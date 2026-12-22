@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 
-const TOKENS = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)|\b(import|from|export|const|let|return|function|await|async|new|if|else|for|of|type|interface|as|default)\b|(<\/?[A-Za-z][\w.]*|\/?>)/g;
+const TOKENS = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)|\b(import|from|export|const|let|return|function|await|async|new|if|else|for|of|type|interface|as|default)\b|((?<![\w)])<\/?[A-Za-z][\w.]*>?|\/>)/g;
 const KINDS = ['comment', 'string', 'keyword', 'tag'] as const;
 
 /** Just enough colour to make a short TypeScript sample easy to scan. */
@@ -17,27 +17,34 @@ function highlight(code: string) {
 }
 
 export function CopyButton({ text, label }: { text: string; label: string }) {
-  const [copied, setCopied] = useState(false);
+  const [result, setResult] = useState<'' | 'Copied' | 'Could not copy. Select the text instead.'>('');
+  const copied = result === 'Copied';
   const copy = async () => {
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1600);
+    // Browsers refuse the clipboard on insecure addresses or when permission is denied.
+    try {
+      await navigator.clipboard.writeText(text);
+      setResult('Copied');
+    } catch {
+      setResult('Could not copy. Select the text instead.');
+    }
+    setTimeout(() => setResult(''), copied ? 1600 : 3200);
   };
   return (
     <>
       <button type="button" className="icon-button copy" aria-label={`Copy ${label.toLowerCase()}`} onClick={copy}>
         {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
       </button>
-      <span role="status" className="visually-hidden">{copied ? 'Copied' : ''}</span>
+      <span role="status" className={result && !copied ? 'copy-failed' : 'visually-hidden'}>{result}</span>
     </>
   );
 }
 
 /** A code sample with a copy button. `label` names it for screen readers. */
-export function Code({ children, label, plain }: { children: string; label: string; plain?: boolean }) {
+export function Code({ children, label, plain, title }: { children: string; label: string; plain?: boolean; title?: boolean }) {
   return (
     <div className="code">
-      <pre tabIndex={0} aria-label={label}><code>{plain ? children : highlight(children)}</code></pre>
+      {title && <p className="code-title">{label}</p>}
+      <pre tabIndex={0} role="region" aria-label={label}><code>{plain ? children : highlight(children)}</code></pre>
       <CopyButton text={children} label={label} />
     </div>
   );

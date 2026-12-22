@@ -2,7 +2,7 @@
 
 > Refractive glass surfaces that melt together. One TSL shader across WebGPU and WebGL2, with a CSS fallback.
 
-Repository: https://github.com/meltglass/meltglass
+Repository: https://github.com/newtonfrank/meltglass
 License: MIT
 Packages: `meltglass`, `@meltglass/react`
 Peer dependency: `three` (`>=0.187.0 <0.188.0`)
@@ -11,12 +11,12 @@ Peer dependency: `three` (`>=0.187.0 <0.188.0`)
 
 Core library:
 ```bash
-npm i meltglass three
+npm i meltglass three@0.187
 ```
 
 React wrapper:
 ```bash
-npm i meltglass @meltglass/react three
+npm i meltglass @meltglass/react three@0.187
 ```
 
 ## Quick start (TypeScript)
@@ -45,27 +45,47 @@ engine.dispose();
 
 ## Quick start (React)
 
+The glass is drawn behind the element, so give it a transparent background and a border-radius. Buttons also need `border: 0`.
+
 ```tsx
 import { GlassPanel, LiquidGlassProvider } from '@meltglass/react';
 
-export function Example() {
+const glass = { border: 0, background: 'none', color: 'white', padding: '16px 28px', borderRadius: 999 };
+
+export function Toolbar() {
   return (
-    <LiquidGlassProvider
-      backdrop={{ type: 'image', src: '/photo.webp' }}
-      style={{ height: 420 }}
-    >
-      <GlassPanel preset="frosted" shape={{ type: 'rect', radius: 24 }}>
-        <p>Real DOM text stays sharp and selectable.</p>
-      </GlassPanel>
+    <LiquidGlassProvider backdrop={{ type: 'image', src: '/photo.webp' }} style={{ height: 420 }}>
+      <GlassPanel as="button" group="tools" melt={40} style={glass}>Crop</GlassPanel>
+      <GlassPanel as="button" group="tools" melt={40} style={glass}>Rotate</GlassPanel>
     </LiquidGlassProvider>
   );
 }
 ```
 
+## React API
+
+- `LiquidGlassProvider`: `backdrop` (required; for live HTML use `{ type: 'html', content: ReactNode }`), `tier`, `quality`, `maxPixelRatio`, `onTierChange(tier)`, `onError(error)` (default `console.error`), and any `div` prop.
+- `GlassPanel`: `as` (element or component, default `div`), every SurfaceOptions field, and the props and ref of that element.
+- `useLiquidGlass()` returns `{ engine, tier }`, both `null` on the server and until the first renderer runs.
+- `useGlassFrame((dt, now) => boolean | void)` runs before each frame. Return `true` to keep going.
+- `useGlassSurface(ref, options)` turns an element you already render into glass.
+
+## Engine API
+
+- `LiquidGlassEngine.create(options): Promise<LiquidGlassEngine>` (browser only)
+- `engine.add(element, options): GlassSurface`, with `update(options)`, `invalidate()` and `remove()`. `update({ optics })` replaces the whole optics object.
+- `engine.setBackdrop(backdrop)`, `engine.on('tierchange' | 'stats' | 'error', listener)`, `engine.onFrame(callback)`, `engine.setPointer(point)`, `engine.dispose()`
+- `engine.invalidate()` after moving an element from JavaScript. Scrolling, resizing and CSS transitions are followed automatically.
+- `engine.invalidateBackdrop()` after changing a scene that has `animated: false`.
+
+## Finished components
+
+Dock, menu, search, player, control centre, speed dial, notifications, tab bar, slider and switch, video controls, merging drops and live HTML lens. The list is at /r/registry.json. Add one with `npx shadcn@latest add <this site>/r/<name>.json`, or read the source in that file.
+
 ## EngineOptions
 
-- `container: HTMLElement` — element the canvas attaches to.
-- `backdrop: Backdrop` — source to refract:
+- `container: HTMLElement`: element the canvas attaches to.
+- `backdrop: Backdrop`: source to refract:
   - `{ type: 'image', src: string }` (cross-origin needs `Access-Control-Allow-Origin`)
   - `{ type: 'video', element: HTMLVideoElement }`
   - `{ type: 'canvas', element: HTMLCanvasElement }`
@@ -81,23 +101,23 @@ export function Example() {
 - `preset?: 'clear' | 'frosted' | 'prism' | 'mercury'`
 - `optics?: Partial<GlassOptics>`
 - `shape?: { type: 'rect'; radius: number | 'auto' } | { type: 'circle' } | { type: 'pill' } | { type: 'custom'; id: string }`
-- `group?: string` — surfaces with the same group melt together. The first one in the document sets the optics.
-- `melt?: number` — smooth-union distance in CSS pixels.
-- `interactive?: number | boolean` — swell under pointer, ripple on press, brighten nearby edges (`0` to `1`, or `true` for `1`).
-- `droplet?: number` — radius in CSS pixels of a drop that follows the pointer and melts into the group (needs `group`).
+- `group?: string`: surfaces with the same group melt together. The first one in the document sets the material, `melt`, `interactive` and `droplet`.
+- `melt?: number`: how far apart surfaces start to join, in CSS pixels (24 in a group).
+- `interactive?: number | boolean`: swell under pointer, ripple on press, brighten nearby edges (`0` to `1`, or `true` for `1`).
+- `droplet?: number`: radius in CSS pixels of a drop that follows the pointer and melts into the group (needs `group`).
 
 ## GlassOptics
 
 - `ior`: index of refraction (1 does not bend light, window glass is about 1.5).
 - `thickness`: height of the glass above the backdrop (CSS px).
-- `bezel`: width of the curved rim (CSS px).
+- `bezel`: width of the curved rim (CSS px), at most 85% of the smallest corner radius.
 - `profile`: rim curve exponent (2 is a round dome; higher values flatten the centre).
 - `dispersion`: IOR difference between green and the red or blue end.
-- `roughness`: frosting blur radius (CSS px; 0 is clear).
+- `roughness`: frosting blur radius (CSS px; 0 is clear on a GPU, the CSS version uses at least 6).
 - `fresnel`: strength of angle-dependent reflection.
 - `glint`: strength of the highlight along the edge.
 - `vibrancy`: saturation change (0 unchanged, -1 greyscale).
-- `tint`: CSS colour mixed in by `scrim`.
+- `tint`: colour mixed in by `scrim`: hex, rgb(), hsl() or a name. Not `var()`.
 - `scrim`: tint opacity (0 to 1).
 - `shadow`: soft shadow opacity (0 to 1).
 

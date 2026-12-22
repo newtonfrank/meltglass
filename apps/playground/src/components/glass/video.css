@@ -1,0 +1,8 @@
+.glass-video {
+  display: flex; align-items: center; gap: 12px; width: min(620px, 100%); font-size: .875rem; font-weight: 500;
+  .video-play { flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; }
+  .video-play svg { width: 22px; height: 22px; fill: currentColor; }
+  .video-scrub { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 8px 0 22px; border-radius: 30px; font-variant-numeric: tabular-nums; }
+  .video-scrub button { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+  .video-scrub button:hover { background: rgb(255 255 255 / .16); }
+}

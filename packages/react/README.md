@@ -1,9 +1,9 @@
 # @meltglass/react
 
-React components for [meltglass](https://github.com/meltglass/meltglass#readme). Works with React 18 and 19 and renders on the server.
+React components for [meltglass](https://github.com/newtonfrank/meltglass#readme). Works with React 18 and 19 and renders on the server.
 
 ```bash
-npm i meltglass @meltglass/react three
+npm i meltglass @meltglass/react three@0.187
 ```
 
 ```tsx

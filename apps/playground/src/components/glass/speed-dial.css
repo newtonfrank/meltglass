@@ -1,0 +1,11 @@
+.glass-dial {
+  position: relative; width: 64px; height: 64px;
+  .dial-trigger { position: relative; z-index: 1; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; }
+  .dial-trigger svg { width: 26px; height: 26px; transition: rotate .2s; }
+  .dial-trigger[aria-expanded='true'] svg { rotate: 45deg; }
+  /* Each action grows from the size of the button and rises to its own place. */
+  .dial-action { position: absolute; bottom: 7px; right: 7px; display: flex; align-items: center; gap: 10px; width: max-content; height: 50px; padding: 0 20px 0 17px; border-radius: 25px; font-weight: 500; transform-origin: calc(100% - 25px) 50%; scale: calc(.6 + var(--out) * .4); translate: 0 calc(var(--out) * (-72px - var(--i) * 62px)); }
+  .dial-action > * { opacity: calc(var(--out) * 3 - 2); }
+  [inert] .dial-action { clip-path: inset(0 0 0 calc((1 - var(--out)) * (100% - 50px)) round 25px); }
+}
+@media (prefers-reduced-motion: reduce) { .glass-dial .dial-trigger svg { transition: none; } }

@@ -1,0 +1,2 @@
+.glass-drop { position: absolute; border-radius: 999px; cursor: grab; touch-action: none; }
+.glass-drop:active { cursor: grabbing; }

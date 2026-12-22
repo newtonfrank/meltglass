@@ -169,7 +169,7 @@ export class GpuStage {
   private async createSource(backdrop: Backdrop, context: SourceContext): Promise<BackdropSource> {
     switch (backdrop.type) {
       case 'image': return imageSource(backdrop.src);
-      case 'video': return videoSource(backdrop.element);
+      case 'video': return videoSource(backdrop.element, context);
       case 'canvas': return canvasSource(backdrop.element);
       case 'html': return htmlSource(backdrop.root, context);
       case 'scene': {

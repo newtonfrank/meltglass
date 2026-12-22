@@ -1,0 +1,17 @@
+.glass-slider, .glass-switch { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 12px; font-weight: 500; }
+.glass-slider output { font-weight: 400; }
+.knob-track {
+  --knob-size: 40px; --here: var(--knob, var(--at, 0)); position: relative; display: block; height: 32px;
+  &::before { content: ''; position: absolute; inset: 13px 0; border-radius: 3px; background: linear-gradient(to right, #fff var(--fill, 0%), rgb(255 255 255 / .38) var(--fill, 0%)); }
+  input[type] { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  &:has(:focus-visible) { outline: 2px solid #fff; outline-offset: 3px; border-radius: 16px; }
+  .knob { position: absolute; top: 3px; left: calc((100% - var(--knob-size)) * var(--here)); width: var(--knob-size); height: 26px; border-radius: 13px; scale: calc(1 + var(--stretch, 0)) calc(1 - var(--stretch, 0) * .5); pointer-events: none; }
+}
+.glass-slider .knob-track { grid-column: 1 / -1; }
+/* The glass is drawn beneath the page, so the line has to stop at the knob instead of crossing it. */
+.glass-slider .knob-track::before { --from: calc((100% - var(--knob-size)) * var(--here)); mask: linear-gradient(to right, #000 var(--from), transparent 0 calc(var(--from) + var(--knob-size)), #000 0); }
+.glass-switch .knob-track { --knob-size: 34px; width: 64px; }
+.glass-switch .knob-track::before { inset: 0; border-radius: 16px; background: rgb(255 255 255 / .34); transition: background-color .2s; }
+.glass-switch .knob-track[data-on='true']::before { background: #1a7df0; }
+.glass-switch .knob { left: calc(3px + (100% - var(--knob-size) - 6px) * var(--here)); }
+@media (forced-colors: active) { .knob-track input[type] { opacity: 1; } .knob-track::before, .knob-track .knob { display: none; } }

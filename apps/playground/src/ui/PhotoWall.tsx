@@ -4,15 +4,16 @@ import { useLiquidGlass } from '@meltglass/react';
 import { Spring, type PresetName, type Tier } from 'meltglass';
 import { buildWall, centreTile, mixRect, tileAt, tilesInView, type Tile } from '../art/wall-layout.js';
 import { wallPhotos, type Photo } from '../photos.js';
-import { HeroBar } from './HeroBar.js';
-import { useReducedMotion } from './motion.js';
+import { WallBar } from './WallBar.js';
+import { useReducedMotion } from '@/lib/glass';
 import { PhotoStage, usePhotoScene, usePrints } from './PhotoStage.js';
+import '../styles/wall.css';
 
 const COLUMNS = 5;
 const wall = buildWall(wallPhotos.map((photo) => photo.tile), COLUMNS);
 const smallSources = wallPhotos.map((photo) => photo.small);
 
-/** Column width for a stage this wide. `--col` in hero.css says the same thing. */
+/** Column width for a stage this wide. `--col` in wall.css says the same thing. */
 const columnWidth = (stage: number) => Math.min(262, Math.max(164, 105 + stage * 0.166));
 const RADIUS = 10;
 const FRICTION = 2.6;
@@ -37,6 +38,7 @@ function Wall({ onOpenChange, open, material, setMaterial }: {
   const still = useReducedMotion();
   const cover = useRef<HTMLDivElement>(null);
   const plain = useRef<HTMLDivElement>(null);
+  const letGo = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const [plainTiles, setPlainTiles] = useState(() => tilesAround(START.x, START.y, 5.6, 3));
   const onGpu = !!scene && tier !== null && tier !== 'css';
 
@@ -105,8 +107,13 @@ function Wall({ onOpenChange, open, material, setMaterial }: {
     if (!open || !scene) return;
     const { large } = open.photo;
     let cancelled = false;
+    clearTimeout(letGo.current.get(large));
     void scene.load([large]).then(() => { if (!cancelled) refresh(); }, () => {});
-    return () => { cancelled = true; setTimeout(() => scene.release(large), 900); };
+    return () => {
+      cancelled = true;
+      // Kept until it is back in its place, and for good if the same photo is opened again before then.
+      letGo.current.set(large, setTimeout(() => scene.release(large), 900));
+    };
   }, [open, scene]);
 
   const show = (tile: Tile | undefined) => {
@@ -187,21 +194,22 @@ function Wall({ onOpenChange, open, material, setMaterial }: {
       )}
       <div
         ref={cover} className="wall-cover" role="group" tabIndex={open ? -1 : 0}
-        aria-label="Photo wall. Drag or press the arrow keys to move it. Press Enter to open the photo in the middle."
+        aria-label="Photo wall" aria-describedby="wall-hint"
         onPointerDown={grab} onPointerMove={drag} onPointerUp={release} onPointerCancel={release} onKeyDown={press}
       />
-      <HeroBar photo={open?.photo ?? null} onClose={close} material={material} onMaterial={setMaterial} onZoom={zoomBy} />
+      <p id="wall-hint" hidden>Drag it or press the arrow keys to move it. Press Enter to open the photo in the middle.</p>
+      <WallBar photo={open?.photo ?? null} onClose={close} material={material} onMaterial={setMaterial} onZoom={zoomBy} />
       <p role="status" className="visually-hidden">{open ? `${open.photo.title}, photo by ${open.photo.by}` : ''}</p>
     </div>
   );
 }
 
-/** The hero: an endless wall of photographs that slides beneath one glass toolbar. */
+/** An endless wall of photographs that slides beneath one glass toolbar. */
 export function PhotoWall({ onTierChange }: { onTierChange?(tier: Tier): void }) {
   const [open, setOpen] = useState<Open | null>(null);
   const [material, setMaterial] = useState<PresetName>('clear');
   return (
-    <PhotoStage className="hero-stage" scene={smallSources} {...(onTierChange && { onTierChange })}>
+    <PhotoStage className="wall-stage" scene={smallSources} {...(onTierChange && { onTierChange })}>
       <Wall open={open} onOpenChange={setOpen} material={material} setMaterial={setMaterial} />
     </PhotoStage>
   );

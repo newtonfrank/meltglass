@@ -1,5 +1,5 @@
 // Frame pacing of the built site while it is being dragged hard. Run `pnpm build:site` first,
-// close other apps, then `node benchmarks/frames.mjs`. Cases run one at a time so they cannot slow each other.
+// close other apps, then `node benchmarks/frames.mjs`. Pass an address to use a server that is already running. Cases run one at a time so they cannot slow each other.
 import { once } from 'node:events';
 import { spawn } from 'node:child_process';
 import { chromium } from '@playwright/test';
@@ -7,14 +7,17 @@ import { chromium } from '@playwright/test';
 const PORT = 5197;
 const SECONDS = 5;
 const cases = [
-  { name: 'Melting grid', path: '/', stage: '.hero-stage', target: '.grid-cover' },
-  { name: 'Merging drops', path: '/examples.html#drops', stage: '#drops .stage', target: '.drop' },
-  { name: 'Dock', path: '/examples.html#dock', stage: '#dock .stage', target: '.dock' },
-  { name: 'Live HTML lens', path: '/examples.html#loupe', stage: '#loupe .stage', target: '.stage-fill' },
+  { name: 'Home opening', path: '/', stage: '.opening', target: '.opening-fill' },
+  { name: 'Home components', path: '/', stage: '.hero', target: '.glass-dock' },
+  { name: 'Photo wall', path: '/', stage: '.wall-stage', target: '.wall' },
+  { name: 'Merging drops', path: '/components/drops/', stage: '.component > .stage', target: '.glass-drop' },
+  { name: 'Dock', path: '/components/dock/', stage: '.component > .stage', target: '.glass-dock' },
+  { name: 'Live HTML lens', path: '/components/lens/', stage: '.component > .stage', target: '.stage-fill' },
 ];
 
-const server = spawn('node_modules/.bin/vite', ['preview', 'apps/playground', '--port', String(PORT), '--strictPort']);
-for await (const chunk of server.stdout) if (String(chunk).includes(String(PORT))) break;
+const server = process.argv[2] ? null : spawn('node_modules/.bin/vite', ['preview', 'apps/playground', '--port', String(PORT), '--strictPort']);
+const site = process.argv[2] ?? `http://localhost:${PORT}`;
+if (server) for await (const chunk of server.stdout) if (String(chunk).includes(String(PORT))) break;
 const browser = await chromium.launch({ channel: 'chrome' });
 const rows = [];
 
@@ -25,13 +28,11 @@ try {
       const page = await context.newPage();
       page.setDefaultTimeout(10_000);
       if (tier === 'webgl2') await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'gpu', { value: undefined }));
-      await page.goto(`http://localhost:${PORT}${path}`);
+      await page.goto(site + path);
       const stage = page.locator(selector);
       await stage.evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
       await stage.and(page.locator('.stage-live')).waitFor();
       await stage.locator('canvas').first().waitFor();
-      // The hero replaces its CSS stand-in once the GPU version is ready.
-      await page.locator('.grid-fallback').waitFor({ state: 'detached' });
       const element = stage.locator(target).first();
       const box = await element.boundingBox();
       const x = box.x + box.width / 2, y = box.y + box.height / 2;
@@ -68,6 +69,8 @@ try {
   console.table(rows);
 } finally {
   await browser.close();
-  server.kill();
-  await once(server, 'exit');
+  if (server) {
+    server.kill();
+    await once(server, 'exit');
+  }
 }

@@ -1,0 +1,23 @@
+/* Shared by every glass component: resets, icons and the plain range input. */
+.glass-ui { color: #fff; font-size: .9375rem; line-height: 1.45; text-shadow: 0 1px 2px rgb(0 0 0 / .3); }
+.glass-ui, .glass-ui *, .glass-ui ::before, .glass-ui ::after { box-sizing: border-box; }
+.glass-ui :is(button, input), button.glass-ui { margin: 0; border: 0; background: none; color: inherit; font: inherit; text-shadow: inherit; }
+.glass-ui button, button.glass-ui { padding: 0; cursor: pointer; }
+.glass-ui :is(ol, ul) { margin: 0; padding: 0; list-style: none; }
+.glass-ui svg { flex: none; width: 18px; height: 18px; stroke-width: 1.75; }
+.glass-ui img { display: block; object-fit: cover; }
+.glass-ui :focus-visible, .glass-ui:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+
+.glass-ui input[type='range'] { appearance: none; width: 100%; min-width: 0; height: 28px; cursor: pointer; --line: linear-gradient(to right, currentColor var(--fill, 0%), rgb(255 255 255 / .34) var(--fill, 0%)); }
+.glass-ui input[type='range']::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--line); }
+.glass-ui input[type='range']::-moz-range-track { height: 4px; border-radius: 2px; background: var(--line); }
+.glass-ui input[type='range']::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: currentColor; }
+.glass-ui input[type='range']::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: currentColor; }
+
+/* Forced colours remove backgrounds and shadows, so shapes and chosen items need real borders. */
+@media (forced-colors: active) {
+  .glass-ui { text-shadow: none; }
+  .glass-ui :is(button, input), button.glass-ui { border: 1px solid ButtonBorder; }
+  .glass-ui input[type='range'] { appearance: auto; }
+  .glass-ui [aria-current], .glass-ui [aria-pressed='true'], .glass-ui [aria-selected='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}

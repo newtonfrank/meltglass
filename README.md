@@ -2,7 +2,7 @@
 
 Glass for the web that bends what is behind it and melts together when pieces touch.
 
-![Glass tiles fusing into one sheet over an interference pattern, with the headline bending through them](docs/media/melting.jpg)
+![A music player, a control centre and a dock made of clear glass over a photo of a mountain lake](docs/media/hero.jpg)
 
 - **Real refraction.** Each pixel follows a ray through a curved rim using Snell's law, with colour dispersion, Fresnel reflection, edge highlights and frosting.
 - **Melting.** Surfaces in the same group share one outline, so they stretch and join like drops.
@@ -13,8 +13,8 @@ Glass for the web that bends what is behind it and melts together when pieces to
 ## Install
 
 ```bash
-npm i meltglass three                     # TypeScript or JavaScript
-npm i meltglass @meltglass/react three    # React 18 or 19
+npm i meltglass three@0.187                     # TypeScript or JavaScript
+npm i meltglass @meltglass/react three@0.187    # React 18 or 19
 ```
 
 ## Quick start: TypeScript
@@ -42,17 +42,22 @@ engine.dispose();
 ```tsx
 import { GlassPanel, LiquidGlassProvider } from '@meltglass/react';
 
+// The glass is drawn behind the button, so the button itself must be see-through.
+const glass = { border: 0, background: 'none', color: 'white', padding: '16px 28px', borderRadius: 999 };
+
 export function Toolbar() {
   return (
     <LiquidGlassProvider backdrop={{ type: 'image', src: '/photo.webp' }} style={{ height: 420 }}>
-      <GlassPanel as="button" group="tools" melt={40} interactive>Cut</GlassPanel>
-      <GlassPanel as="button" group="tools" melt={40} interactive>Shape</GlassPanel>
+      <GlassPanel as="button" group="tools" melt={40} interactive style={glass}>Cut</GlassPanel>
+      <GlassPanel as="button" group="tools" melt={40} interactive style={glass}>Shape</GlassPanel>
     </LiquidGlassProvider>
   );
 }
 ```
 
-It renders on the server with CSS glass already applied, so nothing flashes. The Next.js App Router works without extra setup.
+It renders on the server with CSS glass already on each panel. The backdrop picture appears once the page hydrates, so set it as a CSS background too if it is at the top of the page.
+
+The site in `apps/playground` has twelve finished components (dock, menu, player, control centre and more) with their full source, the complete API reference and guides. Run it with `pnpm --filter playground dev`.
 
 ## What can sit behind the glass
 
@@ -64,7 +69,7 @@ Browsers do not let a page read its own pixels, so glass bends only the backdrop
 | `video` | A `<video>` element |
 | `canvas` | A `<canvas>` element |
 | `scene` | A three.js scene and camera. Set `animated: false` and call `engine.invalidateBackdrop()` for scenes that mostly stand still. |
-| `html` | Live HTML, still clickable and selectable. Experimental: needs HTML-in-Canvas, on by default in Chrome 157 and later. Elsewhere the glass is frosted with CSS. |
+| `html` | Live HTML, still clickable and selectable. Experimental: needs HTML-in-Canvas, which Chrome has from version 157 (tested on 159). Elsewhere the glass is frosted with CSS. |
 
 ## Optical properties
 
@@ -132,10 +137,10 @@ Gzipped, from `pnpm size`:
 |---|---|
 | `meltglass`, loaded by everyone | 9.4 KB |
 | `@meltglass/react` | 2.0 KB |
-| GPU code, loaded only when there is a GPU | 8.1 KB |
+| GPU code, loaded only when there is a GPU | 8.5 KB |
 | three.js, loaded only when there is a GPU | about 230 KB |
 
-`pnpm bench` drags each demo hard for five seconds. On an Apple M2 with 8 GB of memory, Chrome 159, 1440 × 900, on a 60 Hz clock, all four demos held 60 fps on WebGPU and on WebGL2 (median 16.7 ms, 95th percentile 16.8 ms). Over two runs, one frame in about 4,800 was late. Frame rate is capped at 60 there, so this shows it keeps up, not how much headroom is left. Phones have not been measured.
+`pnpm bench` drags each demo hard for five seconds. On an Apple M2 with 8 GB of memory, Chrome 159, 1440 × 900, on a 60 Hz clock, all six demos held 60 fps on WebGPU and on WebGL2 (median 16.7 ms, 95th percentile 16.8 ms). Over two runs, 1 of about 7,200 frames was late. Other busy programs on the same computer will cause more. Frame rate is capped at 60 there, so this shows it keeps up, not how much headroom is left. Phones have not been measured.
 
 Quality adapts by itself: when frames run late, resolution and sample counts go down before motion does.
 
@@ -143,7 +148,7 @@ Quality adapts by itself: when frames run late, resolution and sample counts go 
 
 - `prefers-reduced-motion` turns off pointer effects.
 - `prefers-reduced-transparency` and forced colours switch to plain surfaces.
-- Glass does not guarantee contrast. Use `frosted` or raise `scrim` behind text, and check it against your real backdrop.
+- Glass does not guarantee contrast. Raise `scrim` or use `frosted` behind text, and check it against your real backdrop.
 
 ## Limits
 

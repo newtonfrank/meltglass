@@ -1,0 +1,45 @@
+/* An endless wall of photos under one glass toolbar. */
+.wall-stage { text-shadow: 0 1px 2px rgb(0 0 0 / .3); }
+.wall-stage { height: 460px; }
+@media (min-width: 700px) { .wall-stage { height: 600px; } }
+.wall, .wall-cover, .wall-plain { position: absolute; inset: 0; }
+.wall-cover { cursor: grab; touch-action: pan-y; user-select: none; }
+.wall-cover:active { cursor: grabbing; }
+.wall-cover:focus-visible { outline-offset: -5px; outline-width: 3px; border-radius: 20px; }
+.wall-plain { container-type: inline-size; overflow: clip; }
+.wall-plain > div { --col: clamp(164px, calc(105px + 16.6cqw), 262px); --unit: calc(var(--col) * var(--zoom, 1)); position: absolute; left: 50%; top: 50%; translate: calc(var(--unit) * var(--x, 0)) calc(var(--unit) * var(--y, 0)); }
+.wall-plain > div img { position: absolute; left: calc(var(--unit) * var(--left)); top: calc(var(--unit) * var(--top)); width: var(--unit); height: calc(var(--unit) * var(--height)); object-fit: cover; border-radius: 10px; }
+.wall-open { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+@media (prefers-reduced-motion: no-preference) { .wall-open { animation: appear .25s; } }
+@keyframes appear { from { opacity: 0; } }
+
+.wall-bar { --split: 0; position: absolute; left: 50%; bottom: 24px; width: 0; height: 52px; color: var(--on-glass); font-size: .875rem; font-weight: 500; }
+.wall-bar-main { position: absolute; inset: 0 auto auto 0; height: 52px; border-radius: 26px; }
+/* Before any script runs, the toolbar centres itself. */
+.wall-bar-main:not([style*='width']) { translate: -50% 0; }
+.wall-tools, .wall-title { display: flex; align-items: center; width: max-content; height: 52px; }
+.wall-tools { padding: 4px; opacity: calc(1 - var(--split) * 3); }
+.wall-title { position: absolute; inset: 0 auto auto 0; gap: 12px; padding: 0 22px; opacity: calc(var(--split) * 3 - 2); white-space: nowrap; }
+.wall-title strong { font-weight: 600; }
+.wall-title a { color: var(--on-glass); font-weight: 400; }
+.segments { display: flex; }
+.segments label { position: relative; }
+.segments input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.segments span { display: flex; align-items: center; height: 44px; padding: 0 15px; border-radius: 22px; transition: background-color .15s; }
+.segments input:checked + span { background: rgb(255 255 255 / .94); color: var(--on-light); text-shadow: none; }
+.segments input:focus-visible + span, .wall-bar button:focus-visible, .wall-title a:focus-visible { outline: 2px solid var(--on-glass); outline-offset: -3px; border-radius: 22px; }
+.wall-zoom { display: flex; margin-left: 5px; padding-left: 4px; border-left: 1px solid rgb(255 255 255 / .25); }
+.wall-zoom button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: none; }
+.wall-zoom button:hover { background: rgb(255 255 255 / .16); }
+.wall-close { position: absolute; inset: 0 auto auto 0; display: grid; place-items: center; width: 4px; height: 4px; padding: 0; border: 0; border-radius: 50%; background: none; overflow: hidden; }
+.wall-close svg { opacity: calc(var(--split) * 3 - 2); }
+.wall-bar[data-open='false'] .wall-close { visibility: hidden; }
+@media (max-width: 480px) {
+  .wall-bar { bottom: 16px; }
+  .segments span { padding: 0 10px; }
+  .wall-zoom { display: none; }
+  .wall-title a { display: none; }
+}
+
+@media (forced-colors: active) { .segments input:checked + span { forced-color-adjust: none; background: Highlight; color: HighlightText; } .wall-bar button { border: 1px solid ButtonBorder; } }
+.wall-stage :is(button, a, input):focus-visible { outline-color: var(--on-glass); outline-offset: -2px; }
