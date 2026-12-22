@@ -1,6 +1,6 @@
 # meltglass
 
-Glass for the web that bends what is behind it and melts together when pieces touch.
+Liquid glass for the web. It bends what is behind it, and melts together when pieces touch.
 
 ![A music player, a control centre and a dock made of clear glass over a photo of a mountain lake](docs/media/hero.jpg)
 
@@ -58,6 +58,12 @@ export function Toolbar() {
 It renders on the server with CSS glass already on each panel. The backdrop picture appears once the page hydrates, so set it as a CSS background too if it is at the top of the page.
 
 The site in `apps/playground` has twelve finished components (dock, menu, player, control centre and more) with their full source, the complete API reference and guides. Run it with `pnpm --filter playground dev`.
+
+## Using it with an AI coding assistant
+
+- **Agent skill.** `meltglass` ships one at `node_modules/meltglass/skills/meltglass/SKILL.md`, with the full API in `references/api.md` beside it. pnpm links skills of installed packages into your agent's skill folder. With other package managers, point the agent at that file or copy the folder into `.claude/skills/` or your tool's equivalent.
+- **Plain-text docs.** The site publishes `/llms.txt` (the API and an index of the docs), `/llms-full.txt` (every docs page in one file) and a Markdown copy of each docs page at the same address with `.md` added.
+- **This repository** has an [AGENTS.md](AGENTS.md) for agents working on meltglass itself.
 
 ## What can sit behind the glass
 

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+import { expect, test } from './test.js';
 import { lowContrast } from './contrast.js';
 import { components } from '../apps/playground/src/components/meta.ts';
 import { routes } from '../apps/playground/src/routes.ts';

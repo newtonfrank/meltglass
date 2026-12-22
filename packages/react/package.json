@@ -1,7 +1,7 @@
 {
   "name": "@meltglass/react",
   "version": "0.0.0",
-  "description": "React components for meltglass: refractive glass surfaces that melt together.",
+  "description": "React components for meltglass liquid glass: LiquidGlassProvider and GlassPanel bend the picture behind your elements, melt together and render on the server.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -47,11 +47,16 @@
   },
   "keywords": [
     "react",
+    "liquid-glass",
     "glass",
+    "glassmorphism",
+    "frosted-glass",
     "refraction",
+    "glass-effect",
     "webgpu",
     "webgl2",
     "threejs",
+    "nextjs",
     "ui"
   ],
   "repository": {
@@ -59,5 +64,6 @@
     "url": "git+https://github.com/newtonfrank/meltglass.git",
     "directory": "packages/react"
   },
+  "homepage": "https://github.com/newtonfrank/meltglass#readme",
   "bugs": "https://github.com/newtonfrank/meltglass/issues"
 }

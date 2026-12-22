@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test.js';
 
 for (const backend of ['webgpu', 'webgl2'] as const) {
   test(`shader matches the CPU reference on ${backend}`, async ({ page }) => {

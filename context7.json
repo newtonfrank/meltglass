@@ -1,0 +1,16 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "meltglass",
+  "description": "Liquid glass for React and TypeScript: real refraction that bends the photo, video or page behind HTML elements, and glass panels that melt together. WebGPU and WebGL2 through three.js, with a CSS fallback.",
+  "folders": ["packages/core/skills", "packages/core/src", "packages/react/src", "apps/playground/src/docs", "apps/playground/src/components/glass"],
+  "excludeFolders": ["apps/playground/src/art", "apps/playground/src/pages", "e2e", "benchmarks", "fixtures", "docs/superpowers", "docs/rfc"],
+  "rules": [
+    "Install three@0.187 next to meltglass. It is a peer dependency pinned to 0.187.x.",
+    "Give LiquidGlassProvider, or the engine's container, an explicit height. A stage 0 pixels tall draws nothing.",
+    "The glass is drawn behind the element, so give a GlassPanel no background and a border-radius or shape. Buttons also need border: 0.",
+    "Panels melt together only with the same group and a gap smaller than melt. The first panel in the document sets the material for the group.",
+    "For white text over a busy picture, raise scrim with a dark tint, or use the frosted preset, and measure the contrast.",
+    "After moving glass from JavaScript, call engine.invalidate(), or move it inside useGlassFrame.",
+    "Use plain CSS backdrop-filter instead when only a frosted blur is wanted."
+  ]
+}

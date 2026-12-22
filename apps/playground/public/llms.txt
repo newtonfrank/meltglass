@@ -77,6 +77,17 @@ export function Toolbar() {
 - `engine.setBackdrop(backdrop)`, `engine.on('tierchange' | 'stats' | 'error', listener)`, `engine.onFrame(callback)`, `engine.setPointer(point)`, `engine.dispose()`
 - `engine.invalidate()` after moving an element from JavaScript. Scrolling, resizing and CSS transitions are followed automatically.
 - `engine.invalidateBackdrop()` after changing a scene that has `animated: false`.
+- The `stats` event sends `{ tier, quality, pixelRatio, fps }` at most twice a second while drawing, never on the CSS tier.
+
+## Helpers
+
+- `new Spring(value = 0, { stiffness = 220, damping = 26 }: SpringOptions)`: `target`, `value` and `velocity`. `step(dt, restDistance = 0.001)` moves on by `dt` seconds and returns true while still moving. `snap(value)` jumps there and stops. It moves the same at 60 and 120 frames a second.
+- `detectTier(): Promise<Tier>`: the best renderer in this browser. `'css'` on the server.
+- `supportsHtmlBackdrop(tier): boolean`: whether live HTML can be bent with this renderer.
+- `cssGlass(options): Record<string, string>`: the CSS version of a surface as properties, for server rendering.
+- `resolveOptics(preset, changes): GlassOptics`: a preset with your changes applied.
+- `presets: Record<PresetName, GlassOptics>`: the values of the four presets.
+- `roundedBox`, `smoothUnion`, `bezelHeight`, `refractOffset`: the distance-field and optics maths, as plain functions for tests and tools.
 
 ## Finished components
 

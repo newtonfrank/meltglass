@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, plainTransparency, test } from './test.js';
 import { lowContrast } from './contrast.js';
 
 test.use({ baseURL: 'http://localhost:5198', viewport: { width: 1280, height: 800 } });
@@ -85,6 +86,7 @@ test('hover, keys and a tap each change the end of the headline, and the glass f
   await endsWith(page, 'straight lines');
 
   const phone = await browser.newContext({ baseURL: 'http://localhost:5198', viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' });
+  await plainTransparency(phone);
   const small = await phone.newPage();
   await opened(small);
   // One tap is one step, even though it also counts as a pointer arriving.

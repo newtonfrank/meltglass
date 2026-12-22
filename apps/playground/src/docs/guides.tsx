@@ -36,7 +36,10 @@ const start: DocSection[] = [
   },
   {
     id: 'coding-agents', title: 'Use a coding agent', body: (
-      <p>The API is also published as plain text at <a href="/llms.txt">/llms.txt</a>. Give that address to Claude Code, Cursor, Codex or any other agent before asking it to write meltglass code.</p>
+      <>
+        <p>The <code>meltglass</code> package includes an agent skill at <code>node_modules/meltglass/skills/meltglass/SKILL.md</code>. It covers the rules that decide whether glass looks right, and links to the full API beside it. pnpm links it into your agent’s skill folder by itself. With npm or yarn, point the agent at that file.</p>
+        <p>This site also publishes the API as plain text at <a href="/llms.txt">/llms.txt</a>, every docs page in one file at <a href="/llms-full.txt">/llms-full.txt</a>, and each docs page as Markdown at its own address with <code>.md</code> added. Give one of these to Claude Code, Cursor, Codex or another agent before asking it to write meltglass code.</p>
+      </>
     ),
   },
 ];
