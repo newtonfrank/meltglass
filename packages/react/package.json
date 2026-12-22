@@ -1,6 +1,6 @@
 {
   "name": "@meltglass/react",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "React components for meltglass liquid glass: LiquidGlassProvider and GlassPanel bend the picture behind your elements, melt together and render on the server.",
   "license": "MIT",
   "type": "module",
