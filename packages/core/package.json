@@ -1,6 +1,6 @@
 {
   "name": "meltglass",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Liquid glass for the web: real refraction that bends the photo, video or page behind your HTML, and glass panels that melt together. WebGPU and WebGL2 through three.js, with a CSS fallback.",
   "license": "MIT",
   "type": "module",
